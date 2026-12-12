@@ -1,8 +1,8 @@
+import { rem } from '../constants/typography';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { AppText, EmptyState } from '../components/common';
 import { ItineraryHeader } from '../components/itinerary';
 import { AddItemRow, CategoryBand, ItemGroup } from '../components/packing';
@@ -10,7 +10,6 @@ import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
 import TripSelector from '../components/common/TripSelector';
 import { confirmDelete } from '../utils/confirm';
 import { DEFAULT_CATEGORY, useTrips } from '../context/TripsContext';
-
 export default function PackingScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -37,13 +36,9 @@ export default function PackingScreen() {
       () => deletePackingItem(list.id, item.id)
     );
   };
-
   if (trips.length === 0) {
     return (
-      <View
-        className="flex-1 justify-center bg-white"
-        style={{ paddingHorizontal: SCREEN_PADDING }}
-      >
+      <View style={styles.emptyScreen}>
         <EmptyState
           title="No trips yet"
           message="Create a trip from Home with + New Trip, then list what you need to pack here."
@@ -53,20 +48,25 @@ export default function PackingScreen() {
       </View>
     );
   }
-
   const categoryOf = (item) => item.category ?? DEFAULT_CATEGORY;
   const modeOf = (group) => (activeMode?.group === group ? activeMode.mode : null);
   const toggleMode = (group, mode) =>
     setActiveMode((current) =>
-      current?.group === group && current.mode === mode ? null : { group, mode }
+      current?.group === group && current.mode === mode
+        ? null
+        : {
+            group,
+            mode,
+          }
     );
-
   return (
-    <View className="flex-1 bg-white">
+    <View style={styles.screen}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 24 }}
+        contentContainerStyle={{
+          paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 24,
+        }}
       >
         <ItineraryHeader
           title="Packing List"
@@ -74,7 +74,11 @@ export default function PackingScreen() {
           onBackPress={() => navigation.navigate('Home')}
         />
 
-        <View style={{ paddingHorizontal: SCREEN_PADDING }}>
+        <View
+          style={{
+            paddingHorizontal: SCREEN_PADDING,
+          }}
+        >
           <TripSelector />
           {[selectedTrip].filter(Boolean).map((trip, tripIndex) => {
             const list = packingLists.find((entry) => entry.tripId === trip.id);
@@ -82,9 +86,8 @@ export default function PackingScreen() {
             // One band per category. With no items yet we still show the default band so "Add" is reachable.
             const categories =
               items.length > 0 ? [...new Set(items.map(categoryOf))] : [DEFAULT_CATEGORY];
-
             return (
-              <View key={trip.id} className={tripIndex === 0 ? 'mt-6' : 'mt-10'}>
+              <View key={trip.id} style={tripIndex === 0 ? styles.firstTrip : styles.nextTrip}>
                 <AppText variant="heading">{trip.destination}</AppText>
 
                 {categories.map((category, index) => {
@@ -93,22 +96,24 @@ export default function PackingScreen() {
                   const notPacked = inCategory.filter((item) => !item.packed);
                   const addingKey = `${trip.id}:${category}`;
                   const adding = addingCategory === addingKey;
-
                   return (
-                    <View key={category} className={index === 0 ? 'mt-4' : 'mt-10'}>
+                    <View
+                      key={category}
+                      style={index === 0 ? styles.firstCategory : styles.nextCategory}
+                    >
                       <CategoryBand
                         title={category}
                         adding={adding}
                         onAddPress={() => setAddingCategory(adding ? null : addingKey)}
                       />
-                      <View className="mt-3 h-px bg-gray-300" />
+                      <View style={styles.divider} />
 
                       {adding ? (
                         <AddItemRow onAdd={(title) => addPackingItem(trip.id, title, category)} />
                       ) : null}
 
                       {inCategory.length === 0 ? (
-                        <AppText variant="muted" className="mt-8 text-center">
+                        <AppText variant="muted" style={styles.emptyMessage}>
                           Nothing to pack yet. Tap Add and list everything you need to bring.
                         </AppText>
                       ) : null}
@@ -147,3 +152,36 @@ export default function PackingScreen() {
     </View>
   );
 }
+const styles = StyleSheet.create({
+  emptyScreen: {
+    flex: 1,
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: SCREEN_PADDING,
+  },
+  screen: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  firstTrip: {
+    marginTop: rem(1.5),
+  },
+  nextTrip: {
+    marginTop: rem(2.5),
+  },
+  firstCategory: {
+    marginTop: rem(1),
+  },
+  nextCategory: {
+    marginTop: rem(2.5),
+  },
+  divider: {
+    marginTop: rem(0.75),
+    height: 1,
+    backgroundColor: '#D1D5DB',
+  },
+  emptyMessage: {
+    marginTop: rem(2),
+    textAlign: 'center',
+  },
+});

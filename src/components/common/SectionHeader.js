@@ -1,5 +1,5 @@
-import { Pressable, View } from 'react-native';
-import { cn } from '../../utils/cn';
+import { rem } from '../../constants/typography';
+import { Pressable, View, StyleSheet } from 'react-native';
 import AppText from './AppText';
 
 // size "lg": big title with optional subtitle + action (Upcoming Trips, Packing List)
@@ -10,16 +10,11 @@ export default function SectionHeader({
   actionLabel,
   onActionPress,
   size = 'lg',
-  className,
   style,
 }) {
   const isLarge = size === 'lg';
-
   return (
-    <View
-      style={style}
-      className={cn('flex-row items-end justify-between', isLarge ? 'mb-4' : 'mb-2', className)}
-    >
+    <View style={[styles.header, isLarge ? styles.large : styles.small, style]}>
       <View>
         <AppText variant={isLarge ? 'heading' : 'subheading'}>{title}</AppText>
         {subtitle ? <AppText variant="muted">{subtitle}</AppText> : null}
@@ -33,3 +28,16 @@ export default function SectionHeader({
     </View>
   );
 }
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+  },
+  large: {
+    marginBottom: rem(1),
+  },
+  small: {
+    marginBottom: rem(0.5),
+  },
+});

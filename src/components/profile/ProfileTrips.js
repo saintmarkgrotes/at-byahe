@@ -14,10 +14,12 @@ import {
   parseDate,
 } from '../../utils/date';
 
+// Tap a trip to preview its plans without switching the trip on the Itinerary tab.
 export default function ProfileTrips() {
   const { trips, itinerary } = useTrips();
   const saved = trips.filter((trip) => trip.status !== 'completed');
   const completed = trips.filter((trip) => trip.status === 'completed').reverse();
+  // Start on Completed if all the trips are in the past.
   const [active, setActive] = useState(
     saved.length ? 'Saved' : completed.length ? 'Completed' : 'Saved'
   );
@@ -29,6 +31,7 @@ export default function ProfileTrips() {
       <AppText variant="heading" accessibilityRole="header" style={styles.heading}>
         My trips
       </AppText>
+      {/* Trip filters and counts */}
       <View style={styles.filters}>
         {Object.keys(groups).map((label) => (
           <Pressable
@@ -116,6 +119,7 @@ export default function ProfileTrips() {
   );
 }
 
+// Read-only stops and activities, with trip notes at the bottom.
 function TripPreview({ trip, entries }) {
   return (
     <View style={styles.preview}>

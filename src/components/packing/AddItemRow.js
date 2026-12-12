@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import colors from '../../constants/colors';
 import { AppText, Pill } from '../common';
@@ -7,8 +8,14 @@ export default function CategoryBand({ title, adding, onAddPress }) {
   return (
     <LinearGradient
       colors={[colors.mint, 'rgba(200,245,223,0)']}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 0 }}
+      start={{
+        x: 0,
+        y: 0,
+      }}
+      end={{
+        x: 1,
+        y: 0,
+      }}
       style={{
         paddingHorizontal: 12,
         paddingVertical: 8,
@@ -18,10 +25,16 @@ export default function CategoryBand({ title, adding, onAddPress }) {
         justifyContent: 'space-between',
       }}
     >
-      <AppText variant="display" className="shrink text-brand-600">
+      <AppText variant="display" style={styles.title}>
         {title}
       </AppText>
       <Pill label={adding ? 'Close' : 'Add'} tone="brand" size="sm" onPress={onAddPress} />
     </LinearGradient>
   );
 }
+const styles = StyleSheet.create({
+  title: {
+    flexShrink: 1,
+    color: colors.brand[600],
+  },
+});

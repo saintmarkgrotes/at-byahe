@@ -1,13 +1,12 @@
+import { fonts, rem } from '../../constants/typography';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, TextInput, View, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActionButton, AppText, EmptyState, Pill } from '../common';
 import colors from '../../constants/colors';
 import { createOfflineMapStore, downloadMapArea, findMapPlaces } from '../../maps/offlineMaps';
 import OfflineMapCanvas from './OfflineMapCanvas';
-
 const maps = createOfflineMapStore(AsyncStorage);
-
 export default function MapPreview({ query }) {
   const [map, setMap] = useState(null);
   const [places, setPlaces] = useState([]);
@@ -18,7 +17,6 @@ export default function MapPreview({ query }) {
   const [error, setError] = useState('');
   const operation = useRef(null);
   const mounted = useRef(false);
-
   useEffect(() => {
     mounted.current = true;
     let active = true;
@@ -39,7 +37,6 @@ export default function MapPreview({ query }) {
       operation.current?.abort();
     };
   }, [query]);
-
   const run = async (label, action) => {
     if (operation.current || busy) return;
     const controller = new AbortController();
@@ -56,7 +53,6 @@ export default function MapPreview({ query }) {
       if (mounted.current) setBusy('');
     }
   };
-
   const findPlaces = () => {
     const text = searchText.trim();
     if (!text) {
@@ -71,7 +67,6 @@ export default function MapPreview({ query }) {
       if (!signal.aborted) setPlaces(results);
     });
   };
-
   const download = (place) =>
     run('Downloading and saving streets…', async (signal) => {
       const downloaded = await downloadMapArea(query, place, signal);
@@ -83,23 +78,22 @@ export default function MapPreview({ query }) {
         setSearchOpen(false);
       }
     });
-
   return (
     <View>
       {map ? (
         <>
           <OfflineMapCanvas key={map.savedAt} map={map} />
-          <AppText variant="subheading" className="mt-4">
+          <AppText variant="subheading" style={styles.status}>
             Available offline
           </AppText>
-          <AppText variant="muted" className="mt-1">
+          <AppText variant="muted" style={styles.placeLabel}>
             {map.place.label}
           </AppText>
-          <AppText variant="caption" className="mt-1">
+          <AppText variant="caption" style={styles.savedDate}>
             Saved {new Date(map.savedAt).toLocaleDateString()} · Approx. 3 × 3 km
           </AppText>
           {!busy ? (
-            <View className="mt-3 flex-row flex-wrap gap-3">
+            <View style={styles.actions}>
               <Pill label="Update map" onPress={() => download(map.place)} />
               <Pill label="Change area" onPress={findPlaces} />
               <ActionButton
@@ -128,7 +122,7 @@ export default function MapPreview({ query }) {
         />
       ) : null}
       {searchOpen ? (
-        <View className="mt-4 gap-3">
+        <View style={styles.searchSection}>
           <AppText variant="subheading">Search for an area</AppText>
           <TextInput
             accessibilityLabel="Map area search"
@@ -142,20 +136,26 @@ export default function MapPreview({ query }) {
             editable={!busy}
             onSubmitEditing={findPlaces}
             returnKeyType="search"
-            className="rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3 font-sans text-base text-ink"
+            style={styles.searchInput}
           />
           <AppText variant="caption">
             Include the city or country for better matches. Searching needs an internet connection.
           </AppText>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: Boolean(busy) || !searchText.trim() }}
+            accessibilityState={{
+              disabled: Boolean(busy) || !searchText.trim(),
+            }}
             disabled={Boolean(busy) || !searchText.trim()}
             onPress={findPlaces}
-            className="items-center rounded-full bg-brand-500 px-4 py-3"
-            style={{ opacity: busy || !searchText.trim() ? 0.5 : 1 }}
+            style={[
+              styles.searchButton,
+              {
+                opacity: busy || !searchText.trim() ? 0.5 : 1,
+              },
+            ]}
           >
-            <AppText className="font-sans-semibold text-white">Search areas</AppText>
+            <AppText style={styles.searchLabel}>Search areas</AppText>
           </Pressable>
           {!busy ? (
             <Pill
@@ -170,7 +170,7 @@ export default function MapPreview({ query }) {
         </View>
       ) : null}
       {busy ? (
-        <View className="items-center gap-3 rounded-2xl bg-brand-50 p-6">
+        <View style={styles.loading}>
           <ActivityIndicator color={colors.brand[500]} />
           <AppText accessibilityLiveRegion="polite" variant="muted">
             {busy}
@@ -180,7 +180,7 @@ export default function MapPreview({ query }) {
           ) : null}
         </View>
       ) : searchOpen && places.length > 0 ? (
-        <View className="mt-4 gap-3">
+        <View style={styles.results}>
           <AppText variant="subheading">Choose the area to save</AppText>
           <AppText variant="caption">
             {places.length} {places.length === 1 ? 'match' : 'matches'} for “{searchedText}”. Refine
@@ -192,10 +192,10 @@ export default function MapPreview({ query }) {
               accessibilityRole="button"
               accessibilityLabel={`Download map of ${place.label}`}
               onPress={() => download(place)}
-              className="rounded-2xl border border-brand-200 bg-brand-50 p-4"
+              style={styles.result}
             >
               <AppText>{place.label}</AppText>
-              <AppText variant="caption" className="mt-1">
+              <AppText variant="caption" style={styles.resultHint}>
                 Download nearby streets · Approx. 3 × 3 km
               </AppText>
             </Pressable>
@@ -203,21 +203,21 @@ export default function MapPreview({ query }) {
         </View>
       ) : null}
       {error ? (
-        <AppText accessibilityRole="alert" className="mt-3 text-sm text-red-500">
+        <AppText accessibilityRole="alert" style={styles.error}>
           {error}
         </AppText>
       ) : null}
-      <AppText variant="caption" className="mt-3">
+      <AppText variant="caption" style={styles.offlineHint}>
         Saved streets, waterways, and parks work offline. Download each stop before your trip.
         Directions require a separate maps app.
       </AppText>
-      <AppText variant="caption" className="mt-2">
+      <AppText variant="caption" style={styles.mapsHint}>
         Google Maps downloads are separate from maps saved here. Use “Open in Google Maps” below to
         open that app.
       </AppText>
       <Pressable
         accessibilityRole="link"
-        className="mt-2 py-2"
+        style={styles.attribution}
         onPress={() =>
           Linking.openURL('https://www.openstreetmap.org/copyright').catch(() =>
             setError('OpenStreetMap data © OpenStreetMap contributors, licensed under ODbL 1.0.')
@@ -229,3 +229,84 @@ export default function MapPreview({ query }) {
     </View>
   );
 }
+const styles = StyleSheet.create({
+  status: {
+    marginTop: rem(1),
+  },
+  placeLabel: {
+    marginTop: rem(0.25),
+  },
+  savedDate: {
+    marginTop: rem(0.25),
+  },
+  actions: {
+    marginTop: rem(0.75),
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rem(0.75),
+  },
+  searchSection: {
+    marginTop: rem(1),
+    gap: rem(0.75),
+  },
+  searchInput: {
+    borderRadius: rem(1),
+    borderWidth: 1,
+    borderColor: colors.brand[200],
+    backgroundColor: colors.brand[50],
+    paddingHorizontal: rem(1),
+    paddingVertical: rem(0.75),
+    fontFamily: fonts.regular,
+    fontSize: rem(1),
+    lineHeight: rem(1.5),
+    color: colors.ink,
+  },
+  searchButton: {
+    alignItems: 'center',
+    borderRadius: 9999,
+    backgroundColor: colors.brand[500],
+    paddingHorizontal: rem(1),
+    paddingVertical: rem(0.75),
+  },
+  searchLabel: {
+    fontFamily: fonts.semibold,
+    color: '#FFFFFF',
+  },
+  loading: {
+    alignItems: 'center',
+    gap: rem(0.75),
+    borderRadius: rem(1),
+    backgroundColor: colors.brand[50],
+    padding: rem(1.5),
+  },
+  results: {
+    marginTop: rem(1),
+    gap: rem(0.75),
+  },
+  result: {
+    borderRadius: rem(1),
+    borderWidth: 1,
+    borderColor: colors.brand[200],
+    backgroundColor: colors.brand[50],
+    padding: rem(1),
+  },
+  resultHint: {
+    marginTop: rem(0.25),
+  },
+  error: {
+    marginTop: rem(0.75),
+    fontSize: rem(0.875),
+    lineHeight: rem(1.25),
+    color: '#EF4444',
+  },
+  offlineHint: {
+    marginTop: rem(0.75),
+  },
+  mapsHint: {
+    marginTop: rem(0.5),
+  },
+  attribution: {
+    marginTop: rem(0.5),
+    paddingVertical: rem(0.5),
+  },
+});

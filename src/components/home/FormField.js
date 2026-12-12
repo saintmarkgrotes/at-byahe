@@ -1,33 +1,27 @@
 import { StyleSheet, View } from 'react-native';
 import colors from '../../constants/colors';
 import { fonts, rem } from '../../constants/typography';
-import { cn } from '../../utils/cn';
 import { AppText } from '../common';
 
-// Style for every text box in the New Trip form (red border when it has an error)
-export const inputClassName = (hasError) =>
-  cn(
-    'rounded-2xl border bg-brand-50 px-4 py-3 font-sans text-base text-ink',
-    hasError ? 'border-red-300' : 'border-brand-100'
-  );
+// Shared text input appearance, with a red border for validation errors.
+export const inputStyle = (hasError) => [styles.input, hasError && styles.inputError];
 
-// A label above an input, with an optional hint or error message below it
-export default function FormField({ label, hint, error, className, style, children }) {
+// A label above an input, with an optional hint or error message below it.
+export default function FormField({ label, hint, error, style, children }) {
   return (
-    <View className={cn('mt-5', className)} style={style}>
-      <AppText className="mb-2 font-sans-semibold text-sm">{label}</AppText>
+    <View style={[styles.field, style]}>
+      <AppText style={styles.label}>{label}</AppText>
       {children}
       {error ? (
-        <AppText className="mt-1 text-xs text-red-500">{error}</AppText>
+        <AppText style={styles.error}>{error}</AppText>
       ) : hint ? (
-        <AppText variant="caption" className="mt-1">
+        <AppText variant="caption" style={styles.hint}>
           {hint}
         </AppText>
       ) : null}
     </View>
   );
 }
-export const inputStyle = (hasError) => [styles.input, hasError && styles.inputError];
 
 const styles = StyleSheet.create({
   input: {
@@ -40,9 +34,16 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: rem(1),
     lineHeight: rem(1.5),
-    color: colors.ink
+    color: colors.ink,
   },
-  inputError: {
-    borderColor: '#FCA5A5'
-  }
+  inputError: { borderColor: '#FCA5A5' },
+  field: { marginTop: rem(1.25) },
+  label: {
+    marginBottom: rem(0.5),
+    fontFamily: fonts.semibold,
+    fontSize: rem(0.875),
+    lineHeight: rem(1.25),
+  },
+  error: { marginTop: rem(0.25), fontSize: rem(0.75), lineHeight: rem(1), color: '#EF4444' },
+  hint: { marginTop: rem(0.25) },
 });

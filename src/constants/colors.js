@@ -1,4 +1,4 @@
-// CommonJS on purpose: tailwind.config.js (Node) and the app both read this file.
+// Shared palette for component styles and icons.
 module.exports = {
   brand: {
     50: '#F1FBF6',

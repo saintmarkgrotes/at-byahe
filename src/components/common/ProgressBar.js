@@ -1,13 +1,25 @@
-import { View } from 'react-native';
-import { cn } from '../../utils/cn';
-
+import { rem } from '../../constants/typography';
+import colors from '../../constants/colors';
+import { View, StyleSheet } from 'react-native';
 // `value` is between 0 and 1
-export default function ProgressBar({ value = 0, className, style }) {
+export default function ProgressBar({ value = 0, style }) {
   const percent = Math.min(Math.max(value, 0), 1) * 100;
-
   return (
-    <View className={cn('h-2 overflow-hidden rounded-full bg-brand-100', className)} style={style}>
-      <View className="h-full rounded-full bg-brand-500" style={{ width: `${percent}%` }} />
+    <View style={[styles.track, style]}>
+      <View style={[styles.fill, { width: `${percent}%` }]} />
     </View>
   );
 }
+const styles = StyleSheet.create({
+  track: {
+    height: rem(0.5),
+    overflow: 'hidden',
+    borderRadius: 9999,
+    backgroundColor: colors.brand[100],
+  },
+  fill: {
+    height: '100%',
+    borderRadius: 9999,
+    backgroundColor: colors.brand[500],
+  },
+});

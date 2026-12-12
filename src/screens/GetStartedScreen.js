@@ -1,9 +1,9 @@
+import { fonts } from '../constants/typography';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, G, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { AppText } from '../components/common';
-
 function TravelPaths() {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessible={false} aria-hidden>
@@ -15,7 +15,13 @@ function TravelPaths() {
             <Stop offset="1" stopColor="#002E23" stopOpacity="0.5" />
           </SvgGradient>
         </Defs>
-        <G fill="none" stroke="url(#travelPath)" strokeWidth="4" strokeDasharray="16 17" strokeLinecap="round">
+        <G
+          fill="none"
+          stroke="url(#travelPath)"
+          strokeWidth="4"
+          strokeDasharray="16 17"
+          strokeLinecap="round"
+        >
           <Path d="M 379 -10 C 363 175 533 297 723 289 C 827 288 898 250 962 194" />
           <Path d="M 448 460 C 314 458 187 526 162 656 C 137 781 114 865 55 965" />
           <Path d="M 345 641 C 258 743 393 831 380 951" />
@@ -38,11 +44,9 @@ function TravelPaths() {
     </View>
   );
 }
-
 export default function GetStartedScreen({ onGetStarted }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-
   return (
     <LinearGradient
       colors={['#00A779', '#00976C', '#006547', '#003C2B']}
@@ -63,31 +67,30 @@ export default function GetStartedScreen({ onGetStarted }) {
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
-        <View style={[styles.actions, { gap: Math.min(80, height * 0.075) }]}>
-          <AppText
-            accessibilityRole="header"
-            className="font-sans-bold text-white"
-            style={styles.welcome}
-          >
+        <View
+          style={[
+            styles.actions,
+            {
+              gap: Math.min(80, height * 0.075),
+            },
+          ]}
+        >
+          <AppText accessibilityRole="header" style={styles.welcome}>
             Welcome!
           </AppText>
           <Pressable
-            cssInterop={false}
             accessibilityRole="button"
             accessibilityHint="Enter your name to personalize your travel planner"
             onPress={onGetStarted}
             style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
           >
-            <AppText className="font-sans-bold" style={styles.buttonLabel}>
-              Get Started
-            </AppText>
+            <AppText style={styles.buttonLabel}>Get Started</AppText>
           </Pressable>
         </View>
       </ScrollView>
     </LinearGradient>
   );
 }
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -103,6 +106,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   welcome: {
+    fontFamily: fonts.bold,
+    color: '#FFFFFF',
     fontSize: 26,
     lineHeight: 36,
     textAlign: 'center',
@@ -118,16 +123,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#FCFFFE',
     shadowColor: '#001F16',
-    shadowOffset: { width: 0, height: 6 },
+    shadowOffset: {
+      width: 0,
+      height: 6,
+    },
     shadowOpacity: 0.2,
     shadowRadius: 12,
     elevation: 6,
   },
   buttonPressed: {
     opacity: 0.9,
-    transform: [{ scale: 0.98 }],
+    transform: [
+      {
+        scale: 0.98,
+      },
+    ],
   },
   buttonLabel: {
+    fontFamily: fonts.bold,
     color: '#00845E',
     fontSize: 25,
     lineHeight: 34,

@@ -1,23 +1,12 @@
-import { Pressable } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { Check, Pencil, Trash2 } from 'lucide-react-native';
-import { cn } from '../../utils/cn';
+import { shadows } from '../../constants/shadows';
+import { fonts, rem } from '../../constants/typography';
 import AppText from './AppText';
 
 const ACTIONS = {
-  edit: {
-    label: 'Edit',
-    icon: Pencil,
-    color: '#1D4ED8',
-    box: 'bg-blue-50 active:bg-blue-100',
-    text: 'text-blue-700',
-  },
-  delete: {
-    label: 'Delete',
-    icon: Trash2,
-    color: '#B91C1C',
-    box: 'bg-red-50 active:bg-red-100',
-    text: 'text-red-700',
-  },
+  edit: { label: 'Edit', icon: Pencil, color: '#1D4ED8' },
+  delete: { label: 'Delete', icon: Trash2, color: '#B91C1C' },
 };
 
 // Shared edit/delete controls, including compact row actions and packing mode toggles.
@@ -33,7 +22,7 @@ export default function ActionButton({
   const appearance = ACTIONS[action];
   const Icon = active ? Check : appearance.icon;
   const text = active ? 'Done' : (label ?? appearance.label);
-
+  const small = size === 'sm';
   return (
     <Pressable
       onPress={onPress}
@@ -41,22 +30,22 @@ export default function ActionButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? text}
       accessibilityState={active === undefined ? undefined : { selected: active }}
-      className={cn(
-        'shrink-0 flex-row items-center justify-center gap-1.5 rounded-full shadow-md shadow-black/10',
-        size === 'sm'
-          ? cn('h-7 py-0', iconOnly ? 'w-7 px-0' : 'px-3')
-          : cn('min-h-10', iconOnly ? 'w-10 p-2' : 'px-3 py-2'),
-        appearance.box
-      )}
+      style={({ pressed }) => [
+        styles.button,
+        small ? styles.small : styles.medium,
+        iconOnly ? (small ? styles.smallIcon : styles.mediumIcon) : styles.withLabel,
+        action === 'edit' ? styles.edit : styles.delete,
+        pressed && (action === 'edit' ? styles.editPressed : styles.deletePressed),
+      ]}
     >
-      <Icon size={size === 'sm' ? 14 : 16} color={appearance.color} strokeWidth={1.75} />
+      <Icon size={small ? 14 : 16} color={appearance.color} strokeWidth={1.75} />
       {!iconOnly ? (
         <AppText
-          className={cn(
-            'font-sans-medium',
-            size === 'sm' ? 'text-xs leading-4' : 'text-sm',
-            appearance.text
-          )}
+          style={[
+            styles.label,
+            small ? styles.smallLabel : styles.mediumLabel,
+            { color: appearance.color },
+          ]}
         >
           {text}
         </AppText>
@@ -64,3 +53,27 @@ export default function ActionButton({
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  button: {
+    flexShrink: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: rem(0.375),
+    borderRadius: 9999,
+    ...shadows.card,
+  },
+  small: { height: rem(1.75), paddingVertical: 0 },
+  medium: { minHeight: rem(2.5), paddingVertical: rem(0.5) },
+  smallIcon: { width: rem(1.75), paddingHorizontal: 0 },
+  mediumIcon: { width: rem(2.5), paddingHorizontal: rem(0.5) },
+  withLabel: { paddingHorizontal: rem(0.75) },
+  edit: { backgroundColor: '#EFF6FF' },
+  editPressed: { backgroundColor: '#DBEAFE' },
+  delete: { backgroundColor: '#FEF2F2' },
+  deletePressed: { backgroundColor: '#FEE2E2' },
+  label: { fontFamily: fonts.medium },
+  smallLabel: { fontSize: rem(0.75), lineHeight: rem(1) },
+  mediumLabel: { fontSize: rem(0.875), lineHeight: rem(1.25) },
+});

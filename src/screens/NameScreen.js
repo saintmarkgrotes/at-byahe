@@ -1,3 +1,4 @@
+import { fonts } from '../constants/typography';
 import { useRef, useState } from 'react';
 import {
   Keyboard,
@@ -10,15 +11,30 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Defs,
+  Ellipse,
+  G,
+  Path,
+  RadialGradient,
+  Rect,
+  Stop,
+  Text as SvgText,
+} from 'react-native-svg';
 import { AppText } from '../components/common';
 import { useTrips } from '../context/TripsContext';
-
 function TravelBackdrop() {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessible={false} aria-hidden>
       <Svg width="100%" height="100%" viewBox="0 0 400 860" preserveAspectRatio="xMidYMid slice">
-        <G fill="none" stroke="#D7DDDA" strokeWidth="1.5" strokeDasharray="7 8" strokeLinecap="round">
+        <G
+          fill="none"
+          stroke="#D7DDDA"
+          strokeWidth="1.5"
+          strokeDasharray="7 8"
+          strokeLinecap="round"
+        >
           <Path d="M 150 -10 C 57 42 127 178 -12 213" />
           <Path d="M 330 -12 C 400 116 298 138 305 219 C 312 280 369 310 410 286" />
           <Path d="M -12 330 C 94 351 95 434 71 483" />
@@ -47,20 +63,20 @@ function TravelBackdrop() {
             <Ellipse cx="43" cy="46" rx="11" ry="23" />
             <Path d="M 20 46 H 66 M 24 34 H 62 M 24 58 H 62 M 43 23 V 69" />
           </G>
-          <SvgText x="43" y="94" textAnchor="middle" fontSize="9" letterSpacing="2" fill="#F4F7E9">PASSPORT</SvgText>
+          <SvgText x="43" y="94" textAnchor="middle" fontSize="9" letterSpacing="2" fill="#F4F7E9">
+            PASSPORT
+          </SvgText>
         </G>
       </Svg>
     </View>
   );
 }
-
 export default function NameScreen({ onContinue }) {
   const { profile, updateProfile } = useTrips();
   const [name, setName] = useState(profile.firstName);
   const [error, setError] = useState('');
   const inputRef = useRef(null);
   const insets = useSafeAreaInsets();
-
   const handleContinue = () => {
     const trimmedName = name.trim();
     if (!trimmedName) {
@@ -72,7 +88,6 @@ export default function NameScreen({ onContinue }) {
     Keyboard.dismiss();
     onContinue();
   };
-
   return (
     <View style={styles.screen}>
       <TravelBackdrop />
@@ -105,14 +120,12 @@ export default function NameScreen({ onContinue }) {
                 <Rect width="120" height="120" rx="21" fill="url(#brandGlow)" />
               </Svg>
             </View>
-            <AppText className="font-sans-bold" style={styles.brandName}>AT Byahe</AppText>
+            <AppText style={styles.brandName}>AT Byahe</AppText>
           </View>
 
           <View style={styles.card}>
-            <AppText className="font-sans-semibold" style={styles.eyebrow}>
-              INTRODUCE YOURSELF
-            </AppText>
-            <AppText accessibilityRole="header" className="font-sans-bold" style={styles.title}>
+            <AppText style={styles.eyebrow}>INTRODUCE YOURSELF</AppText>
+            <AppText accessibilityRole="header" style={styles.title}>
               Your name
             </AppText>
             <TextInput
@@ -131,11 +144,12 @@ export default function NameScreen({ onContinue }) {
               maxLength={80}
               returnKeyType="done"
               onSubmitEditing={handleContinue}
-              className="font-sans"
               style={[styles.input, error ? styles.inputError : null]}
             />
             {error ? (
-              <AppText accessibilityRole="alert" style={styles.error}>{error}</AppText>
+              <AppText accessibilityRole="alert" style={styles.error}>
+                {error}
+              </AppText>
             ) : null}
             <AppText style={styles.hint}>You can change this later</AppText>
           </View>
@@ -152,13 +166,12 @@ export default function NameScreen({ onContinue }) {
         >
           <View style={styles.footerCard}>
             <Pressable
-              cssInterop={false}
               accessibilityRole="button"
               accessibilityHint="Saves your name and opens your travel planner"
               onPress={handleContinue}
               style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
             >
-              <AppText className="font-sans-semibold" style={styles.buttonLabel}>Continue</AppText>
+              <AppText style={styles.buttonLabel}>Continue</AppText>
             </Pressable>
           </View>
         </View>
@@ -166,12 +179,21 @@ export default function NameScreen({ onContinue }) {
     </View>
   );
 }
-
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#FAFCFA' },
-  keyboardContainer: { flex: 1 },
-  scroll: { flex: 1 },
-  content: { flexGrow: 1, alignItems: 'center' },
+  screen: {
+    flex: 1,
+    backgroundColor: '#FAFCFA',
+  },
+  keyboardContainer: {
+    flex: 1,
+  },
+  scroll: {
+    flex: 1,
+  },
+  content: {
+    flexGrow: 1,
+    alignItems: 'center',
+  },
   brand: {
     flex: 1,
     minHeight: 300,
@@ -181,7 +203,13 @@ const styles = StyleSheet.create({
     paddingBottom: 72,
     gap: 34,
   },
-  brandName: { fontSize: 28, lineHeight: 38, color: '#007B56', textAlign: 'center' },
+  brandName: {
+    fontFamily: fonts.bold,
+    fontSize: 28,
+    lineHeight: 38,
+    color: '#007B56',
+    textAlign: 'center',
+  },
   card: {
     width: '100%',
     maxWidth: 480,
@@ -192,14 +220,31 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 48,
     backgroundColor: '#FFFFFF',
     shadowColor: '#143C2E',
-    shadowOffset: { width: 0, height: 1 },
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
     shadowOpacity: 0.12,
     shadowRadius: 5,
     elevation: 3,
   },
-  eyebrow: { color: '#262C29', fontSize: 12, letterSpacing: 1.5, textAlign: 'center' },
-  title: { color: '#003D2B', fontSize: 38, lineHeight: 50, textAlign: 'center', marginTop: 10 },
+  eyebrow: {
+    fontFamily: fonts.semibold,
+    color: '#262C29',
+    fontSize: 12,
+    letterSpacing: 1.5,
+    textAlign: 'center',
+  },
+  title: {
+    fontFamily: fonts.bold,
+    color: '#003D2B',
+    fontSize: 38,
+    lineHeight: 50,
+    textAlign: 'center',
+    marginTop: 10,
+  },
   input: {
+    fontFamily: fonts.regular,
     marginTop: 16,
     minHeight: 56,
     borderWidth: 1.5,
@@ -211,10 +256,26 @@ const styles = StyleSheet.create({
     color: '#003D2B',
     backgroundColor: '#FFFFFF',
   },
-  inputError: { borderColor: '#BD4037' },
-  error: { color: '#BD4037', fontSize: 12, marginTop: 8 },
-  hint: { fontSize: 12, color: '#555B57', textAlign: 'center', marginTop: 16, marginBottom: 16 },
-  footer: { flexShrink: 0, alignItems: 'center', backgroundColor: '#FAFCFA' },
+  inputError: {
+    borderColor: '#BD4037',
+  },
+  error: {
+    color: '#BD4037',
+    fontSize: 12,
+    marginTop: 8,
+  },
+  hint: {
+    fontSize: 12,
+    color: '#555B57',
+    textAlign: 'center',
+    marginTop: 16,
+    marginBottom: 16,
+  },
+  footer: {
+    flexShrink: 0,
+    alignItems: 'center',
+    backgroundColor: '#FAFCFA',
+  },
   footerCard: {
     width: '100%',
     maxWidth: 480,
@@ -234,6 +295,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#007D59',
   },
-  buttonPressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
-  buttonLabel: { fontSize: 23, lineHeight: 32, color: '#FFFFFF', textAlign: 'center' },
+  buttonPressed: {
+    opacity: 0.85,
+    transform: [
+      {
+        scale: 0.98,
+      },
+    ],
+  },
+  buttonLabel: {
+    fontFamily: fonts.semibold,
+    fontSize: 23,
+    lineHeight: 32,
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
 });

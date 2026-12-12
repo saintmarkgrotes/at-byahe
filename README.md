@@ -1,6 +1,6 @@
 # At Byahe
 
-An offline travel planner built with Expo SDK 57, React Native, and NativeWind. No account, server, or API keys are required.
+An offline travel planner built with Expo SDK 58, React Native, and NativeWind. No account, server, or API keys are required.
 
 ## Run
 

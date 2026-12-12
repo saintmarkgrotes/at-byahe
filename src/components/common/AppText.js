@@ -1,25 +1,46 @@
 import { isLoaded } from 'expo-font';
-import { Text } from 'react-native';
-import { cn } from '../../utils/cn';
+import { StyleSheet, Text } from 'react-native';
+import colors from '../../constants/colors';
+import { fonts, rem } from '../../constants/typography';
 
 // Every piece of text in the app goes through here so fonts and colors stay consistent.
-const VARIANTS = {
-  display: 'font-sans-extrabold text-[34px] leading-[40px] text-ink',
-  heading: 'font-sans-semibold text-2xl text-brand-600',
-  subheading: 'font-sans-semibold text-base text-brand-600',
-  body: 'font-sans text-base text-ink',
-  muted: 'font-sans text-sm text-muted',
-  caption: 'font-sans text-xs text-muted',
-};
-
-export default function AppText({ variant = 'body', className, children, ...props }) {
-  const classes = cn(VARIANTS[variant], className);
-  const fontClasses = isLoaded('Nunito_400Regular')
-    ? classes
-    : classes.replace(/\bfont-sans(?:-[a-z]+)?\b/g, '');
+export default function AppText({ variant = 'body', style, children, ...props }) {
+  const resolvedStyle = StyleSheet.flatten([styles[variant] ?? styles.body, style]);
+  // Keep the system fallback usable if loading a bundled font failed.
+  const { fontFamily, ...fallbackStyle } = resolvedStyle;
+  const fontUnavailable = Object.values(fonts).includes(fontFamily) && !isLoaded(fontFamily);
   return (
-    <Text className={fontClasses} {...props}>
+    <Text {...props} style={fontUnavailable ? fallbackStyle : resolvedStyle}>
       {children}
     </Text>
   );
 }
+
+const styles = StyleSheet.create({
+  display: { fontFamily: fonts.extrabold, fontSize: 34, lineHeight: 40, color: colors.ink },
+  heading: {
+    fontFamily: fonts.semibold,
+    fontSize: rem(1.5),
+    lineHeight: rem(2),
+    color: colors.brand[600],
+  },
+  subheading: {
+    fontFamily: fonts.semibold,
+    fontSize: rem(1),
+    lineHeight: rem(1.5),
+    color: colors.brand[600],
+  },
+  body: { fontFamily: fonts.regular, fontSize: rem(1), lineHeight: rem(1.5), color: colors.ink },
+  muted: {
+    fontFamily: fonts.regular,
+    fontSize: rem(0.875),
+    lineHeight: rem(1.25),
+    color: colors.muted,
+  },
+  caption: {
+    fontFamily: fonts.regular,
+    fontSize: rem(0.75),
+    lineHeight: rem(1),
+    color: colors.muted,
+  },
+});

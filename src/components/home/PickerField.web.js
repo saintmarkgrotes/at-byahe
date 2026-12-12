@@ -1,4 +1,6 @@
 import { createElement } from 'react';
+import { StyleSheet } from 'react-native';
+import { fonts, rem } from '../../constants/typography';
 import { isValidIsoDate, parseDate, toIsoDate } from '../../utils/date';
 export default function PickerField({
   mode,
@@ -39,17 +41,25 @@ export default function PickerField({
         }
       }
     },
-    style: {
-      boxSizing: 'border-box',
-      width: '100%',
-      minWidth: 0,
-      minHeight: 48,
-      borderRadius: 12,
-      padding: 12,
-      border: `1px solid ${hasError ? '#DC2626' : '#D1D5DB'}`,
-      backgroundColor: 'white',
-      color: '#163329',
-      font: 'inherit',
-    },
+    style: StyleSheet.flatten([styles.input, hasError && styles.error]),
   });
 }
+
+const styles = StyleSheet.create({
+  input: {
+    boxSizing: 'border-box',
+    width: '100%',
+    minWidth: 0,
+    minHeight: 48,
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: '#D1D5DB',
+    backgroundColor: 'white',
+    color: '#163329',
+    fontFamily: fonts.regular,
+    fontSize: rem(1),
+  },
+  error: { borderColor: '#DC2626' },
+});

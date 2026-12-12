@@ -1,23 +1,25 @@
-import { Pressable, View } from 'react-native';
-import { cn } from '../../utils/cn';
+import { fonts, rem } from '../../constants/typography';
+import colors from '../../constants/colors';
+import { Pressable, View, StyleSheet } from 'react-native';
 import { AppText } from '../common';
 
 // Row of equal-width pills (Itinerary / Map / Notes). The active one is green.
 export default function SegmentTabs({ tabs, active, onChange }) {
   return (
-    <View className="flex-row gap-3">
+    <View style={styles.tabs}>
       {tabs.map((tab) => {
         const isActive = tab === active;
-
         return (
           <Pressable
             key={tab}
             onPress={() => onChange(tab)}
             accessibilityRole="tab"
-            accessibilityState={{ selected: isActive }}
-            className={cn('flex-1 items-center rounded-full py-3', isActive ? 'bg-brand-500' : 'bg-gray-200')}
+            accessibilityState={{
+              selected: isActive,
+            }}
+            style={[styles.tab, isActive ? styles.activeTab : styles.inactiveTab]}
           >
-            <AppText className={cn('font-sans-medium text-base', isActive ? 'text-white' : 'text-muted')}>
+            <AppText style={[styles.label, isActive ? styles.activeLabel : styles.inactiveLabel]}>
               {tab}
             </AppText>
           </Pressable>
@@ -26,3 +28,32 @@ export default function SegmentTabs({ tabs, active, onChange }) {
     </View>
   );
 }
+const styles = StyleSheet.create({
+  tabs: {
+    flexDirection: 'row',
+    gap: rem(0.75),
+  },
+  tab: {
+    flex: 1,
+    alignItems: 'center',
+    borderRadius: 9999,
+    paddingVertical: rem(0.75),
+  },
+  activeTab: {
+    backgroundColor: colors.brand[500],
+  },
+  inactiveTab: {
+    backgroundColor: '#E5E7EB',
+  },
+  label: {
+    fontFamily: fonts.medium,
+    fontSize: rem(1),
+    lineHeight: rem(1.5),
+  },
+  activeLabel: {
+    color: '#FFFFFF',
+  },
+  inactiveLabel: {
+    color: colors.muted,
+  },
+});

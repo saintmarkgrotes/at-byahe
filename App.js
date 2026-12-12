@@ -1,4 +1,3 @@
-import './global.css';
 import { useEffect, useState } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
 

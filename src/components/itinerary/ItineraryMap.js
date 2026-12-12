@@ -1,8 +1,9 @@
+import { fonts, rem } from '../../constants/typography';
+import colors from '../../constants/colors';
 import { useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, View, StyleSheet } from 'react-native';
 import { AppText, Pill } from '../common';
 import MapPreview from './MapPreview';
-
 export default function ItineraryMap({ trip, entries }) {
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [openError, setOpenError] = useState(false);
@@ -11,7 +12,6 @@ export default function ItineraryMap({ trip, entries }) {
   ];
   const location = locations.includes(selectedLocation) ? selectedLocation : null;
   const query = location ? `${location}, ${trip.destination}` : trip.destination;
-
   const openMap = async () => {
     setOpenError(false);
     try {
@@ -22,19 +22,20 @@ export default function ItineraryMap({ trip, entries }) {
       setOpenError(true);
     }
   };
-
   return (
-    <View className="mt-5">
+    <View style={styles.section}>
       <AppText variant="subheading">Trip map</AppText>
-      <AppText variant="muted" className="mt-1">
+      <AppText variant="muted" style={styles.description}>
         Save your destination and planned stops to explore offline.
       </AppText>
-      <View className="my-4 flex-row flex-wrap gap-2">
+      <View style={styles.locations}>
         <Pill
           label={trip.destination}
           tone={location === null ? 'brand' : 'neutral'}
-          className={location === null ? 'bg-brand-100' : undefined}
-          accessibilityState={{ selected: location === null }}
+          style={location === null ? styles.selectedLocation : undefined}
+          accessibilityState={{
+            selected: location === null,
+          }}
           onPress={() => setSelectedLocation(null)}
         />
         {locations.map((place) => (
@@ -42,8 +43,10 @@ export default function ItineraryMap({ trip, entries }) {
             key={place}
             label={place}
             tone={location === place ? 'brand' : 'neutral'}
-            className={location === place ? 'bg-brand-100' : undefined}
-            accessibilityState={{ selected: location === place }}
+            style={location === place ? styles.selectedLocation : undefined}
+            accessibilityState={{
+              selected: location === place,
+            }}
             onPress={() => setSelectedLocation(place)}
           />
         ))}
@@ -53,20 +56,58 @@ export default function ItineraryMap({ trip, entries }) {
         accessibilityRole="link"
         accessibilityLabel={`Open ${query} in Google Maps`}
         onPress={openMap}
-        className="mt-4 items-center rounded-full bg-brand-500 px-4 py-3"
+        style={styles.openButton}
       >
-        <AppText className="font-sans-semibold text-white">Open in Google Maps</AppText>
+        <AppText style={styles.openLabel}>Open in Google Maps</AppText>
       </Pressable>
       {openError ? (
-        <AppText accessibilityRole="alert" className="mt-2 text-sm text-red-500">
+        <AppText accessibilityRole="alert" style={styles.error}>
           Could not open Google Maps. Please try again.
         </AppText>
       ) : null}
       {locations.length === 0 ? (
-        <AppText variant="muted" className="mt-4">
+        <AppText variant="muted" style={styles.emptyMessage}>
           Add locations to your itinerary plans to see them here.
         </AppText>
       ) : null}
     </View>
   );
 }
+const styles = StyleSheet.create({
+  section: {
+    marginTop: rem(1.25),
+  },
+  description: {
+    marginTop: rem(0.25),
+  },
+  locations: {
+    marginVertical: rem(1),
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rem(0.5),
+  },
+  selectedLocation: {
+    backgroundColor: colors.brand[100],
+  },
+  openButton: {
+    marginTop: rem(1),
+    alignItems: 'center',
+    borderRadius: 9999,
+    backgroundColor: colors.brand[500],
+    paddingHorizontal: rem(1),
+    paddingVertical: rem(0.75),
+  },
+  openLabel: {
+    fontFamily: fonts.semibold,
+    color: '#FFFFFF',
+  },
+  error: {
+    marginTop: rem(0.5),
+    fontSize: rem(0.875),
+    lineHeight: rem(1.25),
+    color: '#EF4444',
+  },
+  emptyMessage: {
+    marginTop: rem(1),
+  },
+});

@@ -4,7 +4,7 @@ An offline travel planner built with Expo SDK 58, React Native, and NativeWind. 
 
 ## Run
 
-Use Node 22.13 or newer (Node 24 works).
+Use Node 22.13+ on the Node 22 release line, Node 24.3+, or Node 26+. Odd-numbered Node releases are not supported by Expo SDK 58.
 
 ```sh
 npm install

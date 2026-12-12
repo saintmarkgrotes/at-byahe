@@ -1,4 +1,7 @@
-import { View } from 'react-native';
+import { shadows } from '../../constants/shadows';
+import { rem } from '../../constants/typography';
+import colors from '../../constants/colors';
+import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SCREEN_PADDING } from '../../constants/layout';
 import TabBarItem from './TabBarItem';
@@ -7,18 +10,20 @@ import TabBarItem from './TabBarItem';
 // Icon and label come from each screen's `options` in src/navigation/tabs.js.
 export default function FloatingTabBar({ state, descriptors, navigation }) {
   const insets = useSafeAreaInsets();
-
   return (
     <View
       pointerEvents="box-none"
-      className="absolute inset-x-0"
-      style={{ bottom: Math.max(insets.bottom, 12), paddingHorizontal: SCREEN_PADDING }}
+      style={[
+        styles.container,
+        {
+          bottom: Math.max(insets.bottom, 12),
+        },
+      ]}
     >
-      <View className="flex-row rounded-full border border-brand-100 bg-white px-3 py-3 shadow-lg shadow-black/10">
+      <View style={styles.bar}>
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
           const focused = state.index === index;
-
           const handlePress = () => {
             const event = navigation.emit({
               type: 'tabPress',
@@ -29,7 +34,6 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
               navigation.navigate(route.name, route.params);
             }
           };
-
           return (
             <TabBarItem
               key={route.key}
@@ -37,7 +41,12 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
               label={options.tabBarLabel ?? route.name}
               focused={focused}
               onPress={handlePress}
-              onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+              onLongPress={() =>
+                navigation.emit({
+                  type: 'tabLongPress',
+                  target: route.key,
+                })
+              }
             />
           );
         })}
@@ -45,3 +54,21 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
     </View>
   );
 }
+const styles = StyleSheet.create({
+  container: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    paddingHorizontal: SCREEN_PADDING,
+  },
+  bar: {
+    flexDirection: 'row',
+    borderRadius: 9999,
+    borderWidth: 1,
+    borderColor: colors.brand[100],
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: rem(0.75),
+    paddingVertical: rem(0.75),
+    ...shadows.floating,
+  },
+});

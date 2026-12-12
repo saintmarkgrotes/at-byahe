@@ -10,9 +10,9 @@ export const inputClassName = (hasError) =>
   );
 
 // A label above an input, with an optional hint or error message below it
-export default function FormField({ label, hint, error, className, children }) {
+export default function FormField({ label, hint, error, className, style, children }) {
   return (
-    <View className={cn('mt-5', className)}>
+    <View className={cn('mt-5', className)} style={style}>
       <AppText className="mb-2 font-sans-semibold text-sm">{label}</AppText>
       {children}
       {error ? (

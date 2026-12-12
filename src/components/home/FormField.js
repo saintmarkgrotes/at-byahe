@@ -1,4 +1,6 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import colors from '../../constants/colors';
+import { fonts, rem } from '../../constants/typography';
 import { cn } from '../../utils/cn';
 import { AppText } from '../common';
 
@@ -25,3 +27,22 @@ export default function FormField({ label, hint, error, className, style, childr
     </View>
   );
 }
+export const inputStyle = (hasError) => [styles.input, hasError && styles.inputError];
+
+const styles = StyleSheet.create({
+  input: {
+    borderRadius: rem(1),
+    borderWidth: 1,
+    borderColor: colors.brand[100],
+    backgroundColor: colors.brand[50],
+    paddingHorizontal: rem(1),
+    paddingVertical: rem(0.75),
+    fontFamily: fonts.regular,
+    fontSize: rem(1),
+    lineHeight: rem(1.5),
+    color: colors.ink
+  },
+  inputError: {
+    borderColor: '#FCA5A5'
+  }
+});

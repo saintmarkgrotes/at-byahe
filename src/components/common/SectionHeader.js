@@ -11,11 +11,13 @@ export default function SectionHeader({
   onActionPress,
   size = 'lg',
   className,
+  style,
 }) {
   const isLarge = size === 'lg';
 
   return (
     <View
+      style={style}
       className={cn('flex-row items-end justify-between', isLarge ? 'mb-4' : 'mb-2', className)}
     >
       <View>

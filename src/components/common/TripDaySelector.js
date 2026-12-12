@@ -1,7 +1,8 @@
+import { fonts, rem } from '../../constants/typography';
+import colors from '../../constants/colors';
 import { useMemo } from 'react';
-import { FlatList, Pressable } from 'react-native';
+import { FlatList, Pressable, StyleSheet } from 'react-native';
 import AppText from './AppText';
-import { cn } from '../../utils/cn';
 import {
   formatDateLabel,
   getDayLabel,
@@ -10,19 +11,18 @@ import {
   isValidIsoDate,
   parseDate,
 } from '../../utils/date';
-
 export default function TripDaySelector({ startDate, endDate, value, onChange }) {
   const days = useMemo(() => {
-    if (!isValidIsoDate(startDate) || !isValidIsoDate(endDate) || endDate < startDate)
-      return [];
-    return Array.from({ length: getTripLength(startDate, endDate) }, (_, i) =>
-      getTripDayDate(startDate, i + 1)
+    if (!isValidIsoDate(startDate) || !isValidIsoDate(endDate) || endDate < startDate) return [];
+    return Array.from(
+      {
+        length: getTripLength(startDate, endDate),
+      },
+      (_, i) => getTripDayDate(startDate, i + 1)
     );
   }, [startDate, endDate]);
-
   if (!days.length)
     return <AppText variant="caption">Choose your trip dates to select an activity day.</AppText>;
-
   return (
     <FlatList
       key={`${startDate}-${endDate}`}
@@ -32,25 +32,27 @@ export default function TripDaySelector({ startDate, endDate, value, onChange })
       keyExtractor={(date) => date}
       keyboardShouldPersistTaps="handled"
       initialScrollIndex={Math.max(0, days.indexOf(value))}
-      getItemLayout={(_, index) => ({ length: 144, offset: 144 * index, index })}
+      getItemLayout={(_, index) => ({
+        length: 144,
+        offset: 144 * index,
+        index,
+      })}
       renderItem={({ item: date }) => {
         const selected = date === value;
         return (
           <Pressable
             accessibilityRole="radio"
             accessibilityLabel={`${getDayLabel(startDate, date)}, ${formatDateLabel(parseDate(date))}`}
-            accessibilityState={{ checked: selected }}
+            accessibilityState={{
+              checked: selected,
+            }}
             onPress={() => onChange(date)}
-            style={{ width: 136, marginRight: 8 }}
-            className={cn(
-              'rounded-2xl border px-3 py-3',
-              selected ? 'border-brand-600 bg-brand-600' : 'border-brand-100 bg-brand-50'
-            )}
+            style={[styles.day, selected ? styles.selectedDay : styles.unselectedDay]}
           >
-            <AppText className={cn('font-sans-semibold', selected && 'text-white')}>
+            <AppText style={[styles.label, selected && styles.selectedLabel]}>
               {getDayLabel(startDate, date)}
             </AppText>
-            <AppText variant="caption" className={cn('mt-1', selected && 'text-white')}>
+            <AppText variant="caption" style={[styles.date, selected && styles.selectedDate]}>
               {formatDateLabel(parseDate(date))}
             </AppText>
           </Pressable>
@@ -59,3 +61,33 @@ export default function TripDaySelector({ startDate, endDate, value, onChange })
     />
   );
 }
+const styles = StyleSheet.create({
+  day: {
+    borderRadius: rem(1),
+    borderWidth: 1,
+    paddingHorizontal: rem(0.75),
+    paddingVertical: rem(0.75),
+    width: 136,
+    marginRight: 8,
+  },
+  selectedDay: {
+    borderColor: colors.brand[600],
+    backgroundColor: colors.brand[600],
+  },
+  unselectedDay: {
+    borderColor: colors.brand[100],
+    backgroundColor: colors.brand[50],
+  },
+  label: {
+    fontFamily: fonts.semibold,
+  },
+  selectedLabel: {
+    color: '#FFFFFF',
+  },
+  date: {
+    marginTop: rem(0.25),
+  },
+  selectedDate: {
+    color: '#FFFFFF',
+  },
+});

@@ -1,20 +1,37 @@
+import { rem } from '../../constants/typography';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, Platform, View } from 'react-native';
+import { PanResponder, Platform, View, StyleSheet } from 'react-native';
 import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { AppText, Pill } from '../common';
 import { MAP_SIZE } from '../../maps/offlineMaps';
-
 const clamp = (value, max) => Math.max(0, Math.min(max, value));
-
 export default function OfflineMapCanvas({ map }) {
   const [zoom, setZoom] = useState(1);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [offset, setOffset] = useState({
+    x: 0,
+    y: 0,
+  });
   const [width, setWidth] = useState(320);
   const size = MAP_SIZE / zoom;
-  const viewport = useRef({ offset, size, width, zoom });
-  const dragStart = useRef({ offset, size, width, zoom });
+  const viewport = useRef({
+    offset,
+    size,
+    width,
+    zoom,
+  });
+  const dragStart = useRef({
+    offset,
+    size,
+    width,
+    zoom,
+  });
   useEffect(() => {
-    viewport.current = { offset, size, width, zoom };
+    viewport.current = {
+      offset,
+      size,
+      width,
+      zoom,
+    };
   }, [offset, size, width, zoom]);
   const responder = useMemo(
     () =>
@@ -43,7 +60,6 @@ export default function OfflineMapCanvas({ map }) {
       }),
     []
   );
-
   const changeZoom = (next) => {
     const nextSize = MAP_SIZE / next;
     setOffset({
@@ -52,7 +68,6 @@ export default function OfflineMapCanvas({ map }) {
     });
     setZoom(next);
   };
-
   const labels = [];
   const cells = new Set();
   const names = new Set();
@@ -72,19 +87,20 @@ export default function OfflineMapCanvas({ map }) {
     names.add(feature.name);
     labels.push(feature);
   }
-
   return (
     <View>
       <View
-        className="overflow-hidden rounded-2xl border border-gray-200"
-        style={{
-          aspectRatio: 1,
-          width: '100%',
-          backgroundColor: '#F1F0E8',
-          ...(Platform.OS === 'web'
-            ? { userSelect: 'none', touchAction: zoom > 1 ? 'none' : 'pan-y' }
-            : {}),
-        }}
+        style={[
+          styles.map,
+          {
+            ...(Platform.OS === 'web'
+              ? {
+                  userSelect: 'none',
+                  touchAction: zoom > 1 ? 'none' : 'pan-y',
+                }
+              : {}),
+          },
+        ]}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width || 320)}
         {...responder.panHandlers}
       >
@@ -154,21 +170,45 @@ export default function OfflineMapCanvas({ map }) {
           />
         </Svg>
       </View>
-      <View className="mt-3 flex-row items-center justify-between gap-2">
+      <View style={styles.controls}>
         <Pill label="− Zoom out" onPress={zoom > 1 ? () => changeZoom(zoom / 2) : undefined} />
         <Pill
           label="Reset"
           onPress={() => {
             setZoom(1);
-            setOffset({ x: 0, y: 0 });
+            setOffset({
+              x: 0,
+              y: 0,
+            });
           }}
         />
         <Pill label="+ Zoom in" onPress={zoom < 8 ? () => changeZoom(zoom * 2) : undefined} />
       </View>
-      <AppText variant="caption" className="mt-2">
+      <AppText variant="caption" style={styles.hint}>
         {zoom === 1 ? 'Zoom in, then drag to explore.' : 'Drag to explore the saved area.'} North is
         up.
       </AppText>
     </View>
   );
 }
+const styles = StyleSheet.create({
+  map: {
+    overflow: 'hidden',
+    borderRadius: rem(1),
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    aspectRatio: 1,
+    width: '100%',
+    backgroundColor: '#F1F0E8',
+  },
+  controls: {
+    marginTop: rem(0.75),
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rem(0.5),
+  },
+  hint: {
+    marginTop: rem(0.5),
+  },
+});

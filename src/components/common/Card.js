@@ -1,21 +1,39 @@
-import { Pressable, View } from 'react-native';
-import { cn } from '../../utils/cn';
+import { Pressable, StyleSheet, View } from 'react-native';
+import colors from '../../constants/colors';
+import { shadows } from '../../constants/shadows';
+import { rem } from '../../constants/typography';
 
-// White rounded surface. Becomes pressable when `onPress` is passed.
-export default function Card({ onPress, className, children, ...props }) {
-  const Wrapper = onPress ? Pressable : View;
-
+// White rounded surface. Becomes pressable when onPress is passed.
+export default function Card({ onPress, style, children, ...props }) {
+  if (onPress) {
+    return (
+      <Pressable
+        {...props}
+        onPress={onPress}
+        style={(state) => [
+          styles.card,
+          state.pressed && styles.pressed,
+          typeof style === 'function' ? style(state) : style,
+        ]}
+      >
+        {children}
+      </Pressable>
+    );
+  }
   return (
-    <Wrapper
-      onPress={onPress}
-      className={cn(
-        'rounded-3xl border border-brand-100 bg-white shadow-md shadow-black/10',
-        onPress && 'active:opacity-90',
-        className
-      )}
-      {...props}
-    >
+    <View {...props} style={[styles.card, style]}>
       {children}
-    </Wrapper>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  card: {
+    borderRadius: rem(1.5),
+    borderWidth: 1,
+    borderColor: colors.brand[100],
+    backgroundColor: '#FFFFFF',
+    ...shadows.card,
+  },
+  pressed: { opacity: 0.9 },
+});

@@ -11,9 +11,11 @@ import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
 import { fonts, rem } from '../constants/typography';
 import { useTrips } from '../context/TripsContext';
 
+// Profile header with the traveler's initial and name, followed by their trips.
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { profile, updateProfile, saving, saveError } = useTrips();
+  // Keep edits here until Save so Cancel leaves the name on Home unchanged.
   const [draft, setDraft] = useState(null);
   const name = profile.firstName.trim();
   const initial = Array.from(name)[0]?.toUpperCase();
@@ -54,6 +56,7 @@ export default function ProfileScreen() {
             </View>
           </View>
 
+          {/* Name and inline editor */}
           {draft === null ? (
             <View style={styles.identity}>
               <View style={styles.avatar} aria-hidden>
@@ -129,6 +132,7 @@ export default function ProfileScreen() {
           ) : null}
         </View>
       </LinearGradient>
+      {/* Saved and completed trips */}
       <ProfileTrips />
     </ScrollView>
   );

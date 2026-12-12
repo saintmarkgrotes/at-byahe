@@ -21,6 +21,7 @@ export default function Pill({
   tone = 'neutral',
   onPress,
   className,
+  style,
   accessibilityState,
 }) {
   const s = SIZES[size];
@@ -30,6 +31,7 @@ export default function Pill({
   return (
     <Wrapper
       onPress={onPress}
+      style={style}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityState={accessibilityState}
       className={cn(

@@ -1,93 +1,200 @@
-import { fonts, rem } from '../constants/typography';
-import colors from '../constants/colors';
-import { ScrollView, TextInput, View, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pencil, Plane, UserRound } from 'lucide-react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { AppText } from '../components/common';
-import { useTrips } from '../context/TripsContext';
+import ProfileTrips from '../components/profile/ProfileTrips';
+import colors from '../constants/colors';
 import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
+import { fonts, rem } from '../constants/typography';
+import { useTrips } from '../context/TripsContext';
+
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, updateProfile, trips, saving, saveError } = useTrips();
+  const { profile, updateProfile, saving, saveError } = useTrips();
+  const [draft, setDraft] = useState(null);
+  const name = profile.firstName.trim();
+  const initial = Array.from(name)[0]?.toUpperCase();
+
+  const saveName = () => {
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    if (trimmed !== name) updateProfile(trimmed);
+    setDraft(null);
+  };
+
   return (
     <ScrollView
       style={styles.screen}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{
-        paddingHorizontal: SCREEN_PADDING,
-        paddingTop: insets.top + 24,
-        paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 24,
-      }}
+      automaticallyAdjustKeyboardInsets
+      contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 24 }}
     >
-      <AppText variant="heading">Profile</AppText>
-      <AppText variant="muted" style={styles.description}>
-        Make this travel planner yours.
-      </AppText>
-      <View style={styles.nameSection}>
-        <AppText variant="subheading">First name</AppText>
-        <TextInput
-          accessibilityLabel="First name"
-          value={profile.firstName}
-          onChangeText={updateProfile}
-          maxLength={80}
-          autoCapitalize="words"
-          style={styles.nameInput}
-        />
-        <AppText variant="caption" style={styles.saveStatus}>
-          {saveError
-            ? 'Not saved. Use Retry saving above.'
-            : saving
-              ? 'Saving...'
-              : 'Saved on this device'}
-        </AppText>
-      </View>
-      <View style={styles.infoCard}>
-        <AppText variant="subheading">Your offline planner</AppText>
-        <AppText style={styles.tripCount}>
-          {trips.length} saved trip{trips.length === 1 ? '' : 's'}
-        </AppText>
-        <AppText variant="muted" style={styles.infoText}>
-          Trips, notes, and packing lists stay on this device. No account is needed. Clearing app
-          data or uninstalling removes them; they do not sync to other devices.
-        </AppText>
-      </View>
+      <LinearGradient colors={['#FFFFFF', colors.mint]} style={{ paddingTop: insets.top + 40 }}>
+        <View style={styles.header}>
+          <View style={styles.row}>
+            <AppText variant="display" accessibilityRole="header">
+              Profile
+            </AppText>
+            <View style={styles.route} aria-hidden pointerEvents="none">
+              <Svg width={104} height={44}>
+                <Circle cx={5} cy={30} r={4} fill={colors.brand[500]} />
+                <Path
+                  d="M13 30 C31 30 57 4 42 7 C22 11 49 59 99 21"
+                  stroke={colors.brand[600]}
+                  strokeWidth={1.8}
+                  strokeDasharray="4 5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </Svg>
+              <Plane color={colors.brand[700]} size={26} strokeWidth={1.75} />
+            </View>
+          </View>
+
+          {draft === null ? (
+            <View style={styles.identity}>
+              <View style={styles.avatar} aria-hidden>
+                {initial ? (
+                  <AppText style={styles.initial}>{initial}</AppText>
+                ) : (
+                  <UserRound size={28} color={colors.brand[700]} />
+                )}
+              </View>
+              <View style={styles.details}>
+                <AppText style={styles.name}>{name || 'Traveler'}</AppText>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setDraft(name)}
+                  style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
+                >
+                  <Pencil size={16} color={colors.brand[700]} aria-hidden />
+                  <AppText style={styles.link}>Edit name</AppText>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.editor}>
+              <AppText style={styles.label}>First name</AppText>
+              <TextInput
+                accessibilityLabel="First name"
+                autoFocus
+                autoCapitalize="words"
+                maxLength={80}
+                value={draft}
+                onChangeText={setDraft}
+                onSubmitEditing={saveName}
+                returnKeyType="done"
+                style={styles.input}
+              />
+              {!draft.trim() && (
+                <AppText accessibilityRole="alert" style={styles.error}>
+                  Enter your first name.
+                </AppText>
+              )}
+              <View style={styles.actions}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setDraft(null)}
+                  style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+                >
+                  <AppText style={styles.label}>Cancel</AppText>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={!draft.trim()}
+                  accessibilityState={{ disabled: !draft.trim() }}
+                  onPress={saveName}
+                  style={({ pressed }) => [
+                    styles.button,
+                    styles.save,
+                    !draft.trim() && styles.disabled,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <AppText style={styles.saveLabel}>Save name</AppText>
+                </Pressable>
+              </View>
+            </View>
+          )}
+          {saveError || saving ? (
+            <AppText
+              accessibilityLiveRegion="polite"
+              style={saveError ? styles.error : styles.label}
+            >
+              {saveError ? 'Changes not saved. Tap Retry saving above.' : 'Saving…'}
+            </AppText>
+          ) : null}
+        </View>
+      </LinearGradient>
+      <ProfileTrips />
     </ScrollView>
   );
 }
+
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
+  screen: { flex: 1, backgroundColor: '#FFFFFF' },
+  header: {
+    width: '100%',
+    maxWidth: 680,
+    alignSelf: 'center',
+    paddingHorizontal: SCREEN_PADDING,
+    paddingBottom: 24,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+  },
+  route: { flexDirection: 'row', alignItems: 'flex-start' },
+  identity: { marginTop: 24, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  avatar: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
     backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  description: {
-    marginTop: rem(0.5),
+  initial: { fontFamily: fonts.extrabold, fontSize: 32, lineHeight: 42, color: colors.brand[700] },
+  details: { flex: 1 },
+  name: { fontFamily: fonts.bold, fontSize: rem(1.5), lineHeight: rem(2) },
+  edit: {
+    alignSelf: 'flex-start',
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
-  nameSection: {
-    marginTop: rem(2),
-  },
-  nameInput: {
-    marginTop: rem(0.75),
-    borderRadius: rem(1),
+  link: { fontFamily: fonts.bold, color: colors.brand[700] },
+  editor: { marginTop: 20, gap: 8 },
+  label: { fontFamily: fonts.bold },
+  input: {
+    minHeight: 52,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    padding: rem(1),
+    borderColor: colors.brand[700],
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     fontFamily: fonts.regular,
-    fontSize: rem(1),
-    lineHeight: rem(1.5),
+    fontSize: rem(1.125),
     color: colors.ink,
   },
-  saveStatus: {
-    marginTop: rem(0.5),
+  error: { color: '#991B1B' },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: 8,
+    marginTop: 4,
   },
-  infoCard: {
-    marginTop: rem(2),
-    borderRadius: rem(1),
-    backgroundColor: colors.brand[100],
-    padding: rem(1.25),
-  },
-  tripCount: {
-    marginTop: rem(0.5),
-  },
-  infoText: {
-    marginTop: rem(0.5),
-  },
+  button: { minHeight: 48, paddingHorizontal: 20, justifyContent: 'center', borderRadius: 9999 },
+  save: { backgroundColor: colors.brand[700] },
+  saveLabel: { color: '#FFFFFF', fontFamily: fonts.bold },
+  disabled: { backgroundColor: '#586961' },
+  pressed: { opacity: 0.7 },
 });

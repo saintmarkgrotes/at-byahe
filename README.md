@@ -1,6 +1,8 @@
 # At Byahe
 
-An offline travel planner built with Expo SDK 58, React Native, and NativeWind. No account, server, or API keys are required.
+An offline travel planner built with Expo SDK 58 and React Native, styled with `StyleSheet`. No account, server, or API keys are required.
+
+Component styles live alongside their components in `StyleSheet.create` blocks. Shared colors, fonts, sizing, and shadows live in `src/constants`; reusable components accept `style` overrides.
 
 ## Run
 

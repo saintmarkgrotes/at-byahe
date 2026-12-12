@@ -1,5 +1,7 @@
+import { fonts, rem } from '../constants/typography';
+import colors from '../constants/colors';
 import { useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton, AppText, EmptyState, Pill, ProgressBar } from '../components/common';
@@ -17,8 +19,11 @@ import { useTrips } from '../context/TripsContext';
 import { formatFullDate, formatLongRange, getDayLabel } from '../utils/date';
 import { confirmDelete } from '../utils/confirm';
 const TABS = ['Itinerary', 'Notes'];
-const STATUS_LABELS = { planned: 'Planned', ongoing: 'Ongoing', completed: 'Completed' };
-
+const STATUS_LABELS = {
+  planned: 'Planned',
+  ongoing: 'Ongoing',
+  completed: 'Completed',
+};
 export default function ItineraryScreen() {
   const { selectedTrip } = useTrips();
   return <TripItinerary key={selectedTrip?.id ?? 'empty'} />;
@@ -46,7 +51,7 @@ function TripItinerary() {
   const [editingTrip, setEditingTrip] = useState(false);
   if (!trip)
     return (
-      <View className="flex-1 justify-center bg-white" style={{ padding: SCREEN_PADDING }}>
+      <View style={styles.emptyScreen}>
         <EmptyState
           title="No trips yet"
           message="Create a trip from Home to start planning."
@@ -65,28 +70,30 @@ function TripItinerary() {
     setEditingEntry(null);
   };
   return (
-    <View className="flex-1 bg-white">
+    <View style={styles.screen}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 24 }}
+        contentContainerStyle={{
+          paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 24,
+        }}
       >
         <ItineraryHeader
           title="Itinerary"
           dateLabel={trip.destination}
           onBackPress={() => navigation.navigate('Home')}
         />
-        <View style={{ paddingHorizontal: SCREEN_PADDING }}>
+        <View
+          style={{
+            paddingHorizontal: SCREEN_PADDING,
+          }}
+        >
           <TripSelector />
           <AppText variant="heading">{trip.destination}</AppText>
-          <AppText variant="muted" className="mt-1">
+          <AppText variant="muted" style={styles.dateLabel}>
             {formatLongRange(trip.startDate, trip.endDate)}
           </AppText>
-          <View className="my-4 flex-row flex-wrap items-center gap-3">
-            <Pill
-              label={STATUS_LABELS[trip.status]}
-              tone="brand"
-              className="h-7 justify-center py-0"
-            />
+          <View style={styles.tripActions}>
+            <Pill label={STATUS_LABELS[trip.status]} tone="brand" style={styles.statusBadge} />
             <ActionButton
               action="edit"
               size="sm"
@@ -108,7 +115,7 @@ function TripItinerary() {
           </View>
           <SegmentTabs tabs={TABS} active={activeTab} onChange={setActiveTab} />
           {activeTab === 'Notes' ? (
-            <View className="mt-5">
+            <View style={styles.notesSection}>
               <AppText variant="subheading">Trip notes</AppText>
               <TextInput
                 accessibilityLabel="Trip notes"
@@ -116,9 +123,9 @@ function TripItinerary() {
                 textAlignVertical="top"
                 value={trip.notes}
                 onChangeText={(notes) => updateNotes(trip.id, notes)}
-                className="mt-3 min-h-[220px] rounded-2xl border border-gray-200 p-4 font-sans text-base text-ink"
+                style={styles.notesInput}
               />
-              <AppText variant="caption" className="mt-2">
+              <AppText variant="caption" style={styles.saveStatus}>
                 {saveError
                   ? 'Not saved. Use Retry saving above.'
                   : saving
@@ -128,14 +135,14 @@ function TripItinerary() {
             </View>
           ) : (
             <>
-              <View className="mt-5 flex-row items-center justify-between">
+              <View style={styles.reviewSummary}>
                 <AppText>
                   Planned days reviewed: {doneDays}/{dates.length}
                 </AppText>
               </View>
               <ProgressBar
                 value={dates.length ? doneDays / dates.length : 0}
-                className="mt-2 bg-gray-200"
+                style={styles.progress}
               />
               <Pressable
                 accessibilityRole="button"
@@ -148,9 +155,9 @@ function TripItinerary() {
                     activities: [],
                   })
                 }
-                className="my-5 items-center rounded-full bg-brand-500 py-3"
+                style={styles.addButton}
               >
-                <AppText className="font-sans-semibold text-white">+ Add Plan</AppText>
+                <AppText style={styles.addLabel}>+ Add Plan</AppText>
               </Pressable>
               {dates.length === 0 ? (
                 <EmptyState title="No plans yet" message="Add a plan for any day of your trip." />
@@ -205,3 +212,69 @@ function TripItinerary() {
     </View>
   );
 }
+const styles = StyleSheet.create({
+  emptyScreen: {
+    flex: 1,
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    padding: SCREEN_PADDING,
+  },
+  screen: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  dateLabel: {
+    marginTop: rem(0.25),
+  },
+  tripActions: {
+    marginVertical: rem(1),
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: rem(0.75),
+  },
+  statusBadge: {
+    height: rem(1.75),
+    justifyContent: 'center',
+    paddingVertical: 0,
+  },
+  notesSection: {
+    marginTop: rem(1.25),
+  },
+  notesInput: {
+    marginTop: rem(0.75),
+    minHeight: 220,
+    borderRadius: rem(1),
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    padding: rem(1),
+    fontFamily: fonts.regular,
+    fontSize: rem(1),
+    lineHeight: rem(1.5),
+    color: colors.ink,
+  },
+  saveStatus: {
+    marginTop: rem(0.5),
+  },
+  reviewSummary: {
+    marginTop: rem(1.25),
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  progress: {
+    marginTop: rem(0.5),
+    backgroundColor: '#E5E7EB',
+  },
+  addButton: {
+    marginVertical: rem(1.25),
+    alignItems: 'center',
+    borderRadius: 9999,
+    backgroundColor: colors.brand[500],
+    paddingVertical: rem(0.75),
+  },
+  addLabel: {
+    fontFamily: fonts.semibold,
+    color: '#FFFFFF',
+  },
+});

@@ -1,3 +1,4 @@
+import { fonts, rem } from '../../constants/typography';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -7,16 +8,23 @@ import {
   ScrollView,
   TextInput,
   View,
+  StyleSheet,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import colors from '../../constants/colors';
 import { SCREEN_PADDING } from '../../constants/layout';
-import { toIsoDate, formatTimeLabel, parseDate, getTripDayDate, getTripLength } from '../../utils/date';
+import {
+  toIsoDate,
+  formatTimeLabel,
+  parseDate,
+  getTripDayDate,
+  getTripLength,
+} from '../../utils/date';
 import { AppText } from '../common';
 import TripDaySelector from '../common/TripDaySelector';
 import ChipInput from './ChipInput';
-import FormField, { inputClassName } from './FormField';
+import FormField, { inputStyle } from './FormField';
 import PickerField from './PickerField';
 import { withPending } from '../../utils/list';
 
@@ -28,10 +36,8 @@ export default function NewTripModal(props) {
   if (!props.visible) return null;
   return <TripForm key={props.trip?.id ?? 'new'} {...props} />;
 }
-
 function TripForm({ visible, onClose, onSubmit, trip = null }) {
   const insets = useSafeAreaInsets();
-
   const [destination, setDestination] = useState(trip?.destination ?? '');
   const [location, setLocation] = useState('');
   const [startDate, setStartDate] = useState(() => (trip ? parseDate(trip.startDate) : null)); // Date | null
@@ -46,7 +52,6 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
   const startIso = startDate ? toIsoDate(startDate) : '';
   const endIso = endDate ? toIsoDate(endDate) : '';
   const activityDate = getTripDayDate(startIso, activityDay);
-
   const resetForm = () => {
     setDestination('');
     setLocation('');
@@ -60,16 +65,13 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
     setActivityDay(1);
     setErrors({});
   };
-
   const handleClose = () => {
     resetForm();
     onClose();
   };
-
   const handleSave = () => {
     const finalPacking = withPending(packingItems, packingText);
     const finalActivities = withPending(activities, activityText);
-
     const nextErrors = {};
     if (!destination.trim()) nextErrors.destination = 'Enter where you are going.';
     if (!startDate) nextErrors.startDate = 'Pick a start date.';
@@ -83,10 +85,8 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
     if (finalActivities.length > 0 && (!activityDate || activityDate > endIso)) {
       nextErrors.activityDay = 'Choose an activity day within your trip dates.';
     }
-
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
-
     try {
       onSubmit({
         destination: destination.trim(),
@@ -100,10 +100,11 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
       });
       resetForm();
     } catch (error) {
-      setErrors({ submit: error.message });
+      setErrors({
+        submit: error.message,
+      });
     }
   };
-
   return (
     <Modal
       visible={visible}
@@ -114,20 +115,21 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 justify-end bg-black/40"
+        style={styles.backdrop}
       >
         {/* Tap the dark area above the sheet to close */}
-        <Pressable className="flex-1" onPress={handleClose} accessibilityLabel="Close" />
+        <Pressable style={styles.dismissArea} onPress={handleClose} accessibilityLabel="Close" />
 
         <View
-          className="rounded-t-[28px] bg-white"
-          style={{ maxHeight: '90%', paddingBottom: insets.bottom + 12 }}
+          style={[
+            styles.sheet,
+            {
+              paddingBottom: insets.bottom + 12,
+            },
+          ]}
         >
           {/* Header */}
-          <View
-            className="flex-row items-start justify-between pt-6"
-            style={{ paddingHorizontal: SCREEN_PADDING }}
-          >
+          <View style={styles.header}>
             <View>
               <AppText variant="heading">{trip ? 'Edit Trip' : 'New Trip'}</AppText>
               <AppText variant="muted">
@@ -148,14 +150,17 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
           <ScrollView
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: 8 }}
+            contentContainerStyle={{
+              paddingHorizontal: SCREEN_PADDING,
+              paddingBottom: 8,
+            }}
           >
             <FormField label="Destination" error={errors.destination}>
               <TextInput
                 value={destination}
                 onChangeText={setDestination}
                 accessibilityLabel="Destination"
-                className={inputClassName(!!errors.destination)}
+                style={inputStyle(!!errors.destination)}
               />
             </FormField>
 
@@ -168,13 +173,13 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
                   value={location}
                   onChangeText={setLocation}
                   accessibilityLabel="Location (optional)"
-                  className={inputClassName(false)}
+                  style={inputStyle(false)}
                 />
               </FormField>
             )}
 
-            <View className="flex-row gap-3">
-              <FormField label="Start date" error={errors.startDate} className="flex-1">
+            <View style={styles.dates}>
+              <FormField label="Start date" error={errors.startDate} style={styles.dateField}>
                 <PickerField
                   mode="date"
                   value={startDate}
@@ -187,7 +192,7 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
                   hasError={!!errors.startDate}
                 />
               </FormField>
-              <FormField label="End date" error={errors.endDate} className="flex-1">
+              <FormField label="End date" error={errors.endDate} style={styles.dateField}>
                 <PickerField
                   mode="date"
                   value={endDate}
@@ -218,7 +223,10 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
                     value={activityDate}
                     onChange={(date) => {
                       setActivityDay(getTripLength(startIso, date));
-                      setErrors((current) => ({ ...current, activityDay: undefined }));
+                      setErrors((current) => ({
+                        ...current,
+                        activityDay: undefined,
+                      }));
                     }}
                   />
                 </FormField>
@@ -249,27 +257,19 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
               </>
             )}
             {errors.submit ? (
-              <AppText accessibilityRole="alert" className="mt-4 text-red-600">
+              <AppText accessibilityRole="alert" style={styles.error}>
                 {errors.submit}
               </AppText>
             ) : null}
           </ScrollView>
 
           {/* Buttons stay visible while the form scrolls */}
-          <View className="flex-row gap-3 pt-3" style={{ paddingHorizontal: SCREEN_PADDING }}>
-            <Pressable
-              onPress={handleClose}
-              accessibilityRole="button"
-              className="flex-1 items-center rounded-full bg-gray-200 py-3.5"
-            >
-              <AppText className="font-sans-semibold text-base text-muted">Cancel</AppText>
+          <View style={styles.actions}>
+            <Pressable onPress={handleClose} accessibilityRole="button" style={styles.cancelButton}>
+              <AppText style={styles.cancelLabel}>Cancel</AppText>
             </Pressable>
-            <Pressable
-              onPress={handleSave}
-              accessibilityRole="button"
-              className="flex-1 items-center rounded-full bg-brand-500 py-3.5"
-            >
-              <AppText className="font-sans-semibold text-base text-white">Save Trip</AppText>
+            <Pressable onPress={handleSave} accessibilityRole="button" style={styles.saveButton}>
+              <AppText style={styles.saveLabel}>Save Trip</AppText>
             </Pressable>
           </View>
         </View>
@@ -277,3 +277,69 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
     </Modal>
   );
 }
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+  },
+  dismissArea: {
+    flex: 1,
+  },
+  sheet: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: '#FFFFFF',
+    maxHeight: '90%',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingTop: rem(1.5),
+    paddingHorizontal: SCREEN_PADDING,
+  },
+  dates: {
+    flexDirection: 'row',
+    gap: rem(0.75),
+  },
+  dateField: {
+    flex: 1,
+  },
+  error: {
+    marginTop: rem(1),
+    color: '#DC2626',
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: rem(0.75),
+    paddingTop: rem(0.75),
+    paddingHorizontal: SCREEN_PADDING,
+  },
+  cancelButton: {
+    flex: 1,
+    alignItems: 'center',
+    borderRadius: 9999,
+    backgroundColor: '#E5E7EB',
+    paddingVertical: rem(0.875),
+  },
+  cancelLabel: {
+    fontFamily: fonts.semibold,
+    fontSize: rem(1),
+    lineHeight: rem(1.5),
+    color: colors.muted,
+  },
+  saveButton: {
+    flex: 1,
+    alignItems: 'center',
+    borderRadius: 9999,
+    backgroundColor: colors.brand[500],
+    paddingVertical: rem(0.875),
+  },
+  saveLabel: {
+    fontFamily: fonts.semibold,
+    fontSize: rem(1),
+    lineHeight: rem(1.5),
+    color: '#FFFFFF',
+  },
+});

@@ -12,6 +12,7 @@ import {
   TripCarousel,
   WeatherCard,
 } from '../components/home';
+import TripColumn from '../components/home/TripColumn';
 import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
 import { useTrips } from '../context/TripsContext';
 import useGreeting from '../hooks/useGreeting';
@@ -25,6 +26,18 @@ export default function HomeScreen() {
   const currentTrips = trips.filter((trip) => trip.status === 'ongoing');
   const upcomingTrips = trips.filter((trip) => trip.status === 'planned');
   const pastTrips = trips.filter((trip) => trip.status === 'completed');
+  // Trips are ordered by start date. Past trips are previewed by their end date.
+  const currentPreview = currentTrips[currentTrips.length - 1];
+  const pastPreview = pastTrips.reduce(
+    (latest, trip) => (!latest || trip.endDate >= latest.endDate ? trip : latest),
+    undefined
+  );
+  const packingByTrip = new Map(packingLists.map((list) => [list.tripId, list]));
+  // Upcoming trips are already ordered by start date. Skip trips without a packing list.
+  const upcomingPackingLists = upcomingTrips
+    .map((trip) => packingByTrip.get(trip.id))
+    .filter(Boolean)
+    .slice(0, 4);
   const nextTrip = currentTrips[0] ?? upcomingTrips[0];
   const tripRange = nextTrip
     ? {
@@ -68,39 +81,33 @@ export default function HomeScreen() {
             </View>
           </View>
 
-        {[
-          {
-            title: 'Current Trips',
-            data: currentTrips,
-          },
-          {
-            title: 'Upcoming Trips',
-            data: upcomingTrips,
-            previewAdjacent: true,
-          },
-          {
-            title: 'Past Trips',
-            data: [...pastTrips].reverse(),
-          },
-        ].map(({ title, data, previewAdjacent }) =>
-          data.length > 0 ? (
-            <View key={title} style={styles.tripSection}>
-              <SectionHeader
-                title={title}
-                subtitle={
-                  previewAdjacent && data.length > 1
-                    ? 'Swipe through your trips.'
-                    : 'Tap a trip to view its plans.'
-                }
-                style={styles.sectionHeader}
-              />
-              <TripCarousel
-                trips={data}
-                previewAdjacent={previewAdjacent}
-                onTripPress={handleTripPress}
-              />
-            </View>
-          ) : null
+        {upcomingTrips.length > 0 ? (
+          <View style={styles.tripSection}>
+            <SectionHeader
+              title="Upcoming Trips"
+              subtitle={upcomingTrips.length > 1 ? 'Swipe through your trips.' : undefined}
+              style={styles.sectionHeader}
+            />
+            <TripCarousel trips={upcomingTrips} previewAdjacent onTripPress={handleTripPress} />
+          </View>
+        ) : null}
+
+        {(currentPreview || pastPreview) && (
+          <View style={styles.tripColumns}>
+            <TripColumn
+              title="Current Trips"
+              trip={currentPreview}
+              emptyMessage="No trips in progress."
+              onTripPress={handleTripPress}
+            />
+            <TripColumn
+              title="Past Trips"
+              trip={pastPreview}
+              emptyMessage="No completed trips."
+              actionLabel="Open Profile"
+              onTripPress={() => navigation.navigate('Profile')}
+            />
+          </View>
         )}
         {trips.length === 0 ? (
           <View style={styles.emptySection}>
@@ -110,23 +117,30 @@ export default function HomeScreen() {
 
         {/* Packing lists */}
         <View style={styles.packingSection}>
-          <SectionHeader title="Packing List" />
-          {packingLists.length === 0 ? (
+          <SectionHeader
+            title="Packing List"
+            actionLabel="Open Packing"
+            onActionPress={() => navigation.navigate('Packing')}
+          />
+          {upcomingPackingLists.length === 0 ? (
             <EmptyState
-              title="No packing lists yet"
-              message="Add things to bring when you create a trip, or list them on the Packing tab."
+              title="No upcoming packing lists"
+              message="Add things to bring when you create an upcoming trip, or use the Packing tab."
             />
           ) : (
-            packingLists.map((list) => (
-              <PackingListCard
-                key={list.id}
-                list={list}
-                onPress={() => {
-                  selectTrip(list.tripId);
-                  navigation.navigate('Packing');
-                }}
-              />
-            ))
+            <View style={styles.packingGrid}>
+              {upcomingPackingLists.map((list) => (
+                <View key={list.id} style={styles.packingCell}>
+                  <PackingListCard
+                    list={list}
+                    onPress={() => {
+                      selectTrip(list.tripId);
+                      navigation.navigate('Packing');
+                    }}
+                  />
+                </View>
+              ))}
+            </View>
           )}
         </View>
       </ScrollView>
@@ -163,7 +177,14 @@ const styles = StyleSheet.create({
     marginTop: rem(2),
   },
   sectionHeader: {
-    paddingHorizontal: rem(1.5),
+    paddingHorizontal: SCREEN_PADDING,
+  },
+  tripColumns: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rem(0.75),
+    marginTop: rem(2),
+    paddingHorizontal: SCREEN_PADDING,
   },
   emptySection: {
     marginTop: rem(2),
@@ -173,4 +194,7 @@ const styles = StyleSheet.create({
     marginTop: rem(2),
     paddingHorizontal: SCREEN_PADDING,
   },
+  // Split the gutter between the cells so an odd card keeps its column width.
+  packingGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, marginHorizontal: -6 },
+  packingCell: { width: '50%', minWidth: 0, paddingHorizontal: 6 },
 });

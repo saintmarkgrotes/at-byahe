@@ -192,14 +192,21 @@ test('new trip activity dates default to Day One and reject days outside the tri
   const withActivities = { ...form, activities: [{ title: 'Walk', time: '9:00 AM' }] };
   const state = changeState(initial, { type: 'addTrip', id: 'trip1', form: withActivities });
   assert.equal(state.itinerary[0].date, form.startDate);
-  for (const activityDate of ['2026-09-30', '2026-10-05', '2026-02-31', '']) {
+  const previousForm = { ...withActivities, activityDate: form.endDate };
+  const previous = changeState(initial, { type: 'addTrip', id: 'trip1', form: previousForm });
+  assert.equal(previous.itinerary[0].date, form.endDate);
+  for (const date of ['2026-09-30', '2026-10-05', '2026-02-31', '']) {
     assert.throws(() => changeState(initial, {
-      type: 'addTrip', id: 'trip1', form: { ...withActivities, activityDate },
+      type: 'addTrip', id: 'trip1', form: { ...form, activities: [{ ...activity, date }] },
     }), /within the trip dates/);
   }
   assert.throws(() => changeState(initial, {
     type: 'addTrip', id: 'trip1',
-    form: { ...withActivities, endDate: form.startDate, activityDate: '2026-10-02' },
+    form: {
+      ...form,
+      endDate: form.startDate,
+      activities: [activity, { ...activity, date: '2026-10-02' }],
+    },
   }), /within the trip dates/);
   assert.deepEqual(initial, emptyState());
 });

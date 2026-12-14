@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton, AppText, EmptyState, Pill, ProgressBar } from '../components/common';
 import TripSelector from '../components/common/TripSelector';
 import {
+  DayTabs,
   DayHeader,
   EditDayModal,
   EditEntryModal,
@@ -17,7 +18,7 @@ import {
 import NewTripModal from '../components/home/NewTripModal';
 import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
 import { useTrips } from '../context/TripsContext';
-import { formatFullDate, formatLongRange, getDayLabel } from '../utils/date';
+import { formatFullDate, formatLongRange, getDayLabel, getTripLength, getTripDayDate, toIsoDate } from '../utils/date';
 import { confirmDelete } from '../utils/confirm';
 const TABS = ['Itinerary', 'Notes'];
 const STATUS_LABELS = {
@@ -51,6 +52,7 @@ function TripItinerary() {
   const [editingEntry, setEditingEntry] = useState(null);
   const [editingTrip, setEditingTrip] = useState(false);
   const [editingDay, setEditingDay] = useState(null);
+  const [selectedDate, setSelectedDate] = useState(null);
 
   if (!trip)
     return (
@@ -67,6 +69,18 @@ function TripItinerary() {
   const dates = [...new Set(entries.map((e) => e.date))];
   const doneDates = doneDatesByTrip[trip.id] ?? [];
   const doneDays = dates.filter((date) => doneDates.includes(date)).length;
+  const tripDays = Array.from({ length: getTripLength(trip.startDate, trip.endDate) }, (_, i) =>
+    getTripDayDate(trip.startDate, i + 1)
+  );
+  const today = toIsoDate(new Date());
+  // Open on the day you picked, else today if it's in the trip, else Day 1
+  const activeDate = tripDays.includes(selectedDate)
+    ? selectedDate
+    : tripDays.includes(today)
+      ? today
+      : trip.startDate;
+  const dayEntries = entries.filter((e) => e.date === activeDate);
+
   const saveEntry = (id, form) => {
     if (id) updateEntry(id, form);
     else addEntry(trip.id, form);
@@ -157,7 +171,7 @@ function TripItinerary() {
                 onPress={() =>
                   setEditingEntry({
                     tripId: trip.id,
-                    date: trip.startDate,
+                    date: activeDate,
                     time: '',
                     location: '',
                     activities: [],
@@ -167,34 +181,39 @@ function TripItinerary() {
               >
                 <AppText style={styles.addLabel}>+ Add Plan</AppText>
               </Pressable>
-              {dates.length === 0 ? (
-                <EmptyState title="No plans yet" message="Add a plan for any day of your trip." />
+              <DayTabs
+                days={tripDays}
+                startDate={trip.startDate}
+                value={activeDate}
+                onChange={setSelectedDate}
+              />
+
+              <DayHeader
+                dayLabel={getDayLabel(trip.startDate, activeDate)}
+                dateLabel={formatFullDate(activeDate)}
+                done={doneDates.includes(activeDate)}
+                onToggleDone={() => toggleDayDone(trip.id, activeDate)}
+              />
+
+              {dayEntries.length === 0 ? (
+                <EmptyState
+                  title="No plans for this day"
+                  message="Tap + Add Plan to add something for this day."
+                  style={{ marginTop: rem(0.75) }}
+                />
               ) : (
-                dates.map((date) => {
-                  const dayEntries = entries.filter((e) => e.date === date);
-                  return (
-                    <View key={date}>
-                      <DayHeader
-                        dayLabel={getDayLabel(trip.startDate, date)}
-                        dateLabel={formatFullDate(date)}
-                        done={doneDates.includes(date)}
-                        onToggleDone={() => toggleDayDone(trip.id, date)}
-                      />
-                      <ItineraryCard
-                        entries={dayEntries}
-                        onToggleActivity={toggleActivity}
-                        onEdit={() => setEditingDay(dayEntries)}
-                        onDelete={() =>
-                          confirmDelete(
-                            'Delete this day?',
-                            `Remove ${dayEntries.length === 1 ? 'the plan' : `all ${dayEntries.length} plans`} on ${formatFullDate(date)}?`,
-                            () => dayEntries.forEach((e) => deleteEntry(e.id))
-                          )
-                        }
-                      />
-                    </View>
-                  );
-                })
+                <ItineraryCard
+                  entries={dayEntries}
+                  onToggleActivity={toggleActivity}
+                  onEdit={() => setEditingDay(dayEntries)}
+                  onDelete={() =>
+                    confirmDelete(
+                      'Delete this day?',
+                      `Remove ${dayEntries.length === 1 ? 'the plan' : `all ${dayEntries.length} plans`} on ${formatFullDate(activeDate)}?`,
+                      () => dayEntries.forEach((e) => deleteEntry(e.id))
+                    )
+                  }
+                />
               )}
             </>
           )}

@@ -7,10 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton, AppText, EmptyState, Pill, ProgressBar } from '../components/common';
 import TripSelector from '../components/common/TripSelector';
 import {
-  DayHeader,
+  ItineraryDays,
   EditDayModal,
   EditEntryModal,
-  ItineraryCard,
   ItineraryHeader,
   ItineraryMap,
   SegmentTabs,
@@ -18,7 +17,7 @@ import {
 import NewTripModal from '../components/home/NewTripModal';
 import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
 import { useTrips } from '../context/TripsContext';
-import { formatFullDate, formatLongRange, getDayLabel } from '../utils/date';
+import { formatLongRange } from '../utils/date';
 import { confirmDelete } from '../utils/confirm';
 const TABS = ['Itinerary', 'Map', 'Notes'];
 const STATUS_LABELS = {
@@ -37,8 +36,6 @@ function TripItinerary() {
     selectedTrip: trip,
     itinerary,
     doneDatesByTrip,
-    toggleActivity,
-    toggleDayDone,
     deleteEntry,
     updateEntry,
     addEntry,
@@ -49,6 +46,7 @@ function TripItinerary() {
     saveError,
   } = useTrips();
   const [activeTab, setActiveTab] = useState('Itinerary');
+  const [selectedDate, setSelectedDate] = useState(null);
   const [editingEntry, setEditingEntry] = useState(null);
   const [editingTrip, setEditingTrip] = useState(false);
   const [editingDay, setEditingDay] = useState(null);
@@ -71,12 +69,14 @@ function TripItinerary() {
   const saveEntry = (id, form) => {
     if (id) updateEntry(id, form);
     else addEntry(trip.id, form);
+    if (selectedDate) setSelectedDate(form.date);
     setEditingEntry(null);
   };
-  const saveDay = ({ updates, removedIds }) => {
-  updates.forEach(({ id, form }) => updateEntry(id, form));
-  removedIds.forEach((id) => deleteEntry(id));
-  setEditingDay(null);
+  const saveDay = ({ date, updates, removedIds }) => {
+    updates.forEach(({ id, form }) => updateEntry(id, form));
+    removedIds.forEach((id) => deleteEntry(id));
+    if (selectedDate) setSelectedDate(date);
+    setEditingDay(null);
   };
   return (
     <View style={styles.screen}>
@@ -160,7 +160,7 @@ function TripItinerary() {
                 onPress={() =>
                   setEditingEntry({
                     tripId: trip.id,
-                    date: trip.startDate,
+                    date: selectedDate ?? trip.startDate,
                     time: '',
                     location: '',
                     activities: [],
@@ -170,35 +170,15 @@ function TripItinerary() {
               >
                 <AppText style={styles.addLabel}>+ Add Plan</AppText>
               </Pressable>
-              {dates.length === 0 ? (
-                <EmptyState title="No plans yet" message="Add a plan for any day of your trip." />
-              ) : (
-                dates.map((date) => {
-                  const dayEntries = entries.filter((e) => e.date === date);
-                  return (
-                    <View key={date}>
-                      <DayHeader
-                        dayLabel={getDayLabel(trip.startDate, date)}
-                        dateLabel={formatFullDate(date)}
-                        done={doneDates.includes(date)}
-                        onToggleDone={() => toggleDayDone(trip.id, date)}
-                      />
-                      <ItineraryCard
-                        entries={dayEntries}
-                        onToggleActivity={toggleActivity}
-                        onEdit={() => setEditingDay(dayEntries)}
-                        onDelete={() =>
-                          confirmDelete(
-                            'Delete this day?',
-                            `Remove ${dayEntries.length === 1 ? 'the plan' : `all ${dayEntries.length} plans`} on ${formatFullDate(date)}?`,
-                            () => dayEntries.forEach((e) => deleteEntry(e.id))
-                          )
-                        }
-                      />
-                    </View>
-                  );
-                })
-              )}
+              <ItineraryDays
+                trip={trip}
+                entries={entries}
+                dates={dates}
+                doneDates={doneDates}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                onEdit={setEditingDay}
+              />
             </>
           )}
         </View>
@@ -221,6 +201,8 @@ function TripItinerary() {
         onClose={() => setEditingTrip(false)}
         onSubmit={(form) => {
           updateTrip(trip.id, form);
+          if (selectedDate && (selectedDate < form.startDate || selectedDate > form.endDate))
+            setSelectedDate(null);
           setEditingTrip(false);
         }}
       />

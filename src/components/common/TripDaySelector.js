@@ -1,6 +1,6 @@
 import { fonts, rem } from '../../constants/typography';
 import colors from '../../constants/colors';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { FlatList, Pressable, StyleSheet } from 'react-native';
 import AppText from './AppText';
 import {
@@ -11,27 +11,35 @@ import {
   isValidIsoDate,
   parseDate,
 } from '../../utils/date';
-export default function TripDaySelector({ startDate, endDate, value, onChange }) {
+export default function TripDaySelector({ startDate, endDate, value, onChange, includeAll = false }) {
+  const list = useRef(null);
   const days = useMemo(() => {
     if (!isValidIsoDate(startDate) || !isValidIsoDate(endDate) || endDate < startDate) return [];
-    return Array.from(
+    const dates = Array.from(
       {
         length: getTripLength(startDate, endDate),
       },
       (_, i) => getTripDayDate(startDate, i + 1)
     );
-  }, [startDate, endDate]);
+    return includeAll ? [null, ...dates] : dates;
+  }, [startDate, endDate, includeAll]);
+  const selectedIndex = Math.max(0, days.indexOf(value));
+  useEffect(() => {
+    if (includeAll && days.length)
+      list.current?.scrollToIndex({ index: selectedIndex, viewPosition: 0.5 });
+  }, [includeAll, days, selectedIndex]);
   if (!days.length)
     return <AppText variant="caption">Choose your trip dates to select an activity day.</AppText>;
   return (
     <FlatList
+      ref={list}
       key={`${startDate}-${endDate}`}
       horizontal
       data={days}
       extraData={value}
-      keyExtractor={(date) => date}
+      keyExtractor={(date) => date ?? 'all'}
       keyboardShouldPersistTaps="handled"
-      initialScrollIndex={Math.max(0, days.indexOf(value))}
+      initialScrollIndex={selectedIndex}
       getItemLayout={(_, index) => ({
         length: 144,
         offset: 144 * index,
@@ -39,10 +47,12 @@ export default function TripDaySelector({ startDate, endDate, value, onChange })
       })}
       renderItem={({ item: date }) => {
         const selected = date === value;
+        const label = date ? getDayLabel(startDate, date) : 'All days';
+        const dateLabel = date ? formatDateLabel(parseDate(date)) : '';
         return (
           <Pressable
             accessibilityRole="radio"
-            accessibilityLabel={`${getDayLabel(startDate, date)}, ${formatDateLabel(parseDate(date))}`}
+            accessibilityLabel={date ? `${label}, ${dateLabel}` : label}
             accessibilityState={{
               checked: selected,
             }}
@@ -50,11 +60,13 @@ export default function TripDaySelector({ startDate, endDate, value, onChange })
             style={[styles.day, selected ? styles.selectedDay : styles.unselectedDay]}
           >
             <AppText style={[styles.label, selected && styles.selectedLabel]}>
-              {getDayLabel(startDate, date)}
+              {label}
             </AppText>
-            <AppText variant="caption" style={[styles.date, selected && styles.selectedDate]}>
-              {formatDateLabel(parseDate(date))}
-            </AppText>
+            {date && (
+              <AppText variant="caption" style={[styles.date, selected && styles.selectedDate]}>
+                {dateLabel}
+              </AppText>
+            )}
           </Pressable>
         );
       }}
@@ -63,6 +75,7 @@ export default function TripDaySelector({ startDate, endDate, value, onChange })
 }
 const styles = StyleSheet.create({
   day: {
+    justifyContent: 'center',
     borderRadius: rem(1),
     borderWidth: 1,
     paddingHorizontal: rem(0.75),

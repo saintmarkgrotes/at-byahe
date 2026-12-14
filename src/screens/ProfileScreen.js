@@ -59,6 +59,7 @@ export default function ProfileScreen() {
           {/* Name and inline editor */}
           {draft === null ? (
             <View style={styles.identity}>
+            {/* Avatar Profile */}
               <View style={styles.avatar} aria-hidden>
                 {initial ? (
                   <AppText style={styles.initial}>{initial}</AppText>
@@ -68,18 +69,21 @@ export default function ProfileScreen() {
               </View>
               <View style={styles.details}>
                 <AppText style={styles.name}>{name || 'Traveler'}</AppText>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setDraft(name)}
-                  style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
-                >
-                  <Pencil size={16} color={colors.brand[700]} aria-hidden />
-                  <AppText style={styles.link}>Edit name</AppText>
-                </Pressable>
+                {/* Edit Name Button */}
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setDraft(name)}
+                    style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
+                  >
+                    <Pencil size={16} color={colors.brand[700]} aria-hidden />
+                    <AppText style={styles.link}>Edit name</AppText>
+                  </Pressable>
               </View>
             </View>
           ) : (
             <View style={styles.editor}>
+
+              {/* First Name Input */}
               <AppText style={styles.label}>First name</AppText>
               <TextInput
                 accessibilityLabel="First name"
@@ -117,6 +121,7 @@ export default function ProfileScreen() {
                     pressed && styles.pressed,
                   ]}
                 >
+                  {/* Save Name Button */}
                   <AppText style={styles.saveLabel}>Save name</AppText>
                 </Pressable>
               </View>
@@ -132,7 +137,7 @@ export default function ProfileScreen() {
           ) : null}
         </View>
       </LinearGradient>
-      {/* Saved and completed trips */}
+      {/* Saved and completed trips, ProfileTrips calls inside the components folder*/}
       <ProfileTrips />
     </ScrollView>
   );

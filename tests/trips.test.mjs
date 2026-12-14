@@ -27,7 +27,7 @@ test('new trip activities use the selected day and keep it after reloading', () 
     const state = changeState(emptyState(), {
       type: 'addTrip',
       id: 'trip1',
-      form: { ...form, activityDate, activities: ['Walk'], activityTime: '9:00 AM' },
+      form: { ...form, activityDate, activities: [{ title: 'Walk', time: '9:00 AM' }] },
     });
     const entry = decodeState(encodeState(state)).itinerary[0];
     assert.equal(entry.date, activityDate);
@@ -36,9 +36,34 @@ test('new trip activities use the selected day and keep it after reloading', () 
   }
 });
 
+test('new trip plans group activities by day and time, even after reloading', () => {
+  const activities = [
+    { date: '2026-10-02', time: '9:00 AM', title: 'Walk' },
+    { date: '2026-10-01', time: '9:00 AM', title: 'Walk' },
+    { date: '2026-10-02', time: '9:00 AM', title: 'Photos' },
+    { date: '2026-10-01', time: '1:00 PM', title: 'Lunch' },
+  ];
+  const create = (items) => changeState(emptyState(), {
+    type: 'addTrip', id: 'trip1', form: { ...form, activities: items },
+  });
+  const { itinerary } = decodeState(encodeState(create(activities)));
+  assert.deepEqual(
+    itinerary.map((entry) => [entry.date, entry.time, entry.activities.map((a) => a.title)]),
+    [
+      ['2026-10-01', '9:00 AM', ['Walk']],
+      ['2026-10-01', '1:00 PM', ['Lunch']],
+      ['2026-10-02', '9:00 AM', ['Walk', 'Photos']],
+    ]
+  );
+  assert.throws(
+    () => create([...activities, { ...activities[0], date: '2026-10-05' }]),
+    /within the trip dates/
+  );
+});
+
 test('new trip activity dates default to Day One and reject days outside the trip', () => {
   const initial = emptyState();
-  const withActivities = { ...form, activities: ['Walk'], activityTime: '9:00 AM' };
+  const withActivities = { ...form, activities: [{ title: 'Walk', time: '9:00 AM' }] };
   const state = changeState(initial, { type: 'addTrip', id: 'trip1', form: withActivities });
   assert.equal(state.itinerary[0].date, form.startDate);
   for (const activityDate of ['2026-09-30', '2026-10-05', '2026-02-31', '']) {
@@ -144,7 +169,7 @@ test('round trip restores profile, notes, packing and activity progress', () => 
   let s = changeState(emptyState(), {
     type: 'addTrip',
     id: 'trip1',
-    form: { ...form, activities: ['Walk'], packingItems: ['Jacket'], activityTime: '9:00 AM' },
+    form: { ...form, activities: [{ title: 'Walk', time: '9:00 AM' }], packingItems: ['Jacket'] },
   });
   s = changeState(s, { type: 'togglePacked', id: 'trip1-packing', itemId: 'trip1-p0' });
   s = changeState(s, { type: 'toggleActivity', id: 'trip1-first', activityId: 'trip1-first-a0' });

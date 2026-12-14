@@ -10,6 +10,7 @@ import {
   NewTripModal,
   PackingListCard,
   TripCarousel,
+  WeatherCard,
 } from '../components/home';
 import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
 import { useTrips } from '../context/TripsContext';
@@ -55,13 +56,17 @@ export default function HomeScreen() {
           onNewTripPress={() => setNewTripOpen(true)}
         />
 
-        {/* Calendar */}
-        <View style={styles.calendarSection}>
-          <View style={styles.calendar}>
-            <SectionHeader size="sm" title="Calendar" />
-            <CalendarCard today={today} tripRange={tripRange} />
+          {/* Calendar + weather (weather follows the ongoing or next planned trip) */}
+          <View style={styles.calendarSection}>
+            <View style={styles.calendar}>
+              <SectionHeader size="sm" title="Calendar" />
+              <CalendarCard today={today} tripRange={tripRange} style={styles.sideCard} />
+            </View>
+            <View style={styles.weather}>
+              <SectionHeader size="sm" title="Weather" />
+              <WeatherCard style={styles.sideCard} />
+            </View>
           </View>
-        </View>
 
         {[
           {
@@ -147,6 +152,12 @@ const styles = StyleSheet.create({
   },
   calendar: {
     flex: 1,
+  },
+  weather: {
+    width: rem(8),
+  },
+  sideCard: {
+    flex: 1, // both cards stretch to the same height
   },
   tripSection: {
     marginTop: rem(2),

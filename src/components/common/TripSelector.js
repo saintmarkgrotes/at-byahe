@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Check, Luggage } from "lucide-react-native";
 import { fonts, rem } from "../../constants/typography";
@@ -20,7 +20,11 @@ function tripDates(trip) {
 }
 
 export default function TripSelector() {
-  const { trips, selectedTrip, selectTrip } = useTrips();
+  const { trips: allTrips, selectedTrip, selectTrip } = useTrips();
+  const trips = useMemo(
+    () => allTrips.filter((trip) => trip.status !== "completed"),
+    [allTrips],
+  );
   const scrollRef = useRef(null);
   const viewport = useRef({
     width: 0,

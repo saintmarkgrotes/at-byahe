@@ -22,8 +22,7 @@ import { formatFullDate, getDayLabel, getTripLength, getTripDayDate, toIsoDate }
 import { confirmDelete } from '../utils/confirm';
 const TABS = ['Itinerary', 'Notes'];
 export default function ItineraryScreen() {
-  const { selectedTrip } = useTrips();
-  return <TripItinerary key={selectedTrip?.id ?? 'empty'} />;
+  return <TripItinerary />;
 }
 function TripItinerary() {
   const navigation = useNavigation();
@@ -48,6 +47,17 @@ function TripItinerary() {
   const [editingTrip, setEditingTrip] = useState(false);
   const [editingDay, setEditingDay] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
+  const [previousTripId, setPreviousTripId] = useState(trip?.id);
+
+  // Reset trip-specific controls without remounting the trip selector or its scroll view.
+  if (previousTripId !== trip?.id) {
+    setPreviousTripId(trip?.id);
+    setActiveTab('Itinerary');
+    setEditingEntry(null);
+    setEditingTrip(false);
+    setEditingDay(null);
+    setSelectedDate(null);
+  }
 
   if (!trip)
     return (
@@ -151,6 +161,7 @@ function TripItinerary() {
               </View>
 
               <DayTabs
+                key={trip.id}
                 days={tripDays}
                 startDate={trip.startDate}
                 value={activeDate}

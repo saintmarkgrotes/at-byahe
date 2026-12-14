@@ -19,6 +19,7 @@ import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
 import { useTrips } from '../context/TripsContext';
 import { formatFullDate, getTripLength, getTripDayDate, toIsoDate } from '../utils/date';
 import { confirmDelete } from '../utils/confirm';
+import { getActiveItineraryDate } from '../utils/itinerary';
 const TABS = ['Itinerary', 'Notes'];
 export default function ItineraryScreen() {
   return <TripItinerary />;
@@ -76,12 +77,7 @@ function TripItinerary() {
     getTripDayDate(trip.startDate, i + 1)
   );
   const today = toIsoDate(new Date());
-  // Open on the day you picked, else today if it's in the trip, else Day 1
-  const activeDate = tripDays.includes(selectedDate)
-    ? selectedDate
-    : tripDays.includes(today)
-      ? today
-      : trip.startDate;
+  const activeDate = getActiveItineraryDate(trip, entries, selectedDate, today);
   const dayEntries = entries.filter((e) => e.date === activeDate);
 
   const saveEntry = (id, form) => {

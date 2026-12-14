@@ -12,6 +12,7 @@ import {
 import { parseTimeLabel, isValidIsoDate, getTripLength, getTripDayDate } from '../src/utils/date.js';
 import { createTripStorage, STORAGE_KEY } from '../src/state/storage.js';
 import { withPendingActivity } from '../src/utils/activities.js';
+import { getActiveItineraryDate } from '../src/utils/itinerary.js';
 const form = {
   destination: 'Baguio',
   startDate: '2026-10-01',
@@ -65,6 +66,37 @@ test('new trip defaults preserve supplied titles and times without adding extra 
     type: 'addTrip', id: 'bad',
     form: { ...form, activities: [{ title: 'Walk', time: '25:00 AM' }] },
   }), /valid time/);
+});
+
+test('new default activities are visible when today or Day One has no plans', () => {
+  for (const today of ['2026-09-30', '2026-10-02', '2026-10-05']) {
+    for (const activityDate of [form.startDate, '2026-10-03']) {
+      const state = changeState(emptyState(), {
+        type: 'addTrip', id: 'trip1', form: { ...form, activityDate },
+      });
+      const date = getActiveItineraryDate(state.trips[0], state.itinerary, null, today);
+      assert.equal(date, activityDate);
+      const visibleEntries = state.itinerary.filter((entry) => entry.date === date);
+      assert.equal(visibleEntries.length, 1);
+      assert.equal(visibleEntries[0].activities[0].title, 'Untitled activity');
+      assert.equal(visibleEntries[0].time, '6:00 AM');
+    }
+  }
+});
+
+test('day selection respects explicit empty days and prefers today when it has activities', () => {
+  const trip = { ...form, id: 'trip1' };
+  const entries = [
+    { tripId: 'trip2', date: '2026-10-01' },
+    { tripId: 'trip1', date: '2026-10-04' },
+    { tripId: 'trip1', date: '2026-10-02' },
+  ];
+  assert.equal(getActiveItineraryDate(trip, entries, null, '2026-10-04'), '2026-10-04');
+  assert.equal(getActiveItineraryDate(trip, entries, null, '2026-10-01'), '2026-10-02');
+  assert.equal(getActiveItineraryDate(trip, entries, '2026-10-03', '2026-10-04'), '2026-10-03');
+  assert.equal(getActiveItineraryDate(trip, entries, '2026-09-30', '2026-10-01'), '2026-10-02');
+  assert.equal(getActiveItineraryDate(trip, [], null, '2026-10-02'), '2026-10-02');
+  assert.equal(getActiveItineraryDate(trip, [], null, '2026-09-30'), form.startDate);
 });
 
 test('previously saved empty trips receive one persistent default activity', () => {

@@ -12,7 +12,7 @@ import {
 import { parseTimeLabel, isValidIsoDate, getTripLength, getTripDayDate } from '../src/utils/date.js';
 import { createTripStorage, STORAGE_KEY } from '../src/state/storage.js';
 import { withPendingActivity } from '../src/utils/activities.js';
-import { getActiveItineraryDate } from '../src/utils/itinerary.js';
+import { getActiveItineraryDate, getDayEntries } from '../src/utils/itinerary.js';
 const form = {
   destination: 'Baguio',
   startDate: '2026-10-01',
@@ -43,6 +43,30 @@ test('blank new trips create one default activity on the selected day and persis
       assert.equal(entry.activities[0].done, false);
     }
   }
+});
+
+test('empty selected days display a default draft without writing or duplicating saved plans', () => {
+  const state = changeState(emptyState(), { type: 'addTrip', id: 'trip1', form });
+  const trip = state.trips[0];
+  const initial = encodeState(state);
+  const draft = getDayEntries(trip, state.itinerary, '2026-10-02')[0];
+  assert.equal(draft.id, null);
+  assert.equal(draft.date, '2026-10-02');
+  assert.equal(draft.time, '6:00 AM');
+  assert.equal(draft.activities[0].title, 'Untitled activity');
+  assert.equal(encodeState(state), initial);
+  assert.deepEqual(getDayEntries(trip, state.itinerary, form.startDate), state.itinerary);
+  let saved = changeState(state, {
+    type: 'addEntry', id: 'from-draft', tripId: trip.id,
+    form: { ...draft, activities: draft.activities.map((activity) => activity.title) },
+  });
+  saved = changeState(saved, {
+    type: 'toggleActivity', id: 'from-draft', activityId: 'from-draft-a0',
+  });
+  const rows = getDayEntries(trip, decodeState(encodeState(saved)).itinerary, draft.date);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, 'from-draft');
+  assert.equal(rows[0].activities[0].done, true);
 });
 
 test('new trip defaults preserve supplied titles and times without adding extra activities', () => {

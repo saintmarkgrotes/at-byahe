@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     padding: rem(0.5),
   },
   selectedDay: {
-    backgroundColor: colors.brand[500],
+    backgroundColor: colors.brand[600],
   },
   unselectedDay: {
     backgroundColor: '#F3F4F6',

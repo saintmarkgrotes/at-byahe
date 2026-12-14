@@ -1,5 +1,5 @@
-import { View, StyleSheet } from 'react-native';
-import { EmptyState } from '../common';
+import { StyleSheet } from 'react-native';
+import { Card, EmptyState } from '../common';
 import TripDaySelector from '../common/TripDaySelector';
 import { rem } from '../../constants/typography';
 import { useTrips } from '../../context/TripsContext';
@@ -48,7 +48,7 @@ export default function ItineraryDays({
         visibleDates.map((date) => {
           const dayEntries = entries.filter((e) => e.date === date);
           return (
-            <View key={date}>
+            <Card key={date} style={styles.day}>
               <DayHeader
                 dayLabel={getDayLabel(trip.startDate, date)}
                 dateLabel={formatFullDate(date)}
@@ -67,7 +67,7 @@ export default function ItineraryDays({
                   )
                 }
               />
-            </View>
+            </Card>
           );
         })
       )}
@@ -76,5 +76,11 @@ export default function ItineraryDays({
 }
 
 const styles = StyleSheet.create({
+  day: {
+    marginTop: rem(1.5),
+    width: '100%',
+    maxWidth: 680,
+    alignSelf: 'center',
+  },
   empty: { marginTop: rem(1.25) },
 });

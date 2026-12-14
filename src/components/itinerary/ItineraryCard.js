@@ -1,142 +1,178 @@
 import { fonts, rem } from '../../constants/typography';
 import { Pressable, View, StyleSheet } from 'react-native';
-import { Check } from 'lucide-react-native';
+import { Check, MapPin } from 'lucide-react-native';
 import colors from '../../constants/colors';
-import { ActionButton, AppText, Card } from '../common';
+import { ActionButton, AppText } from '../common';
 
-const CIRCLE = 24;
-
-// "4:00 AM" -> ["4:00", "AM"] so the clock and the AM/PM can be stacked
-const splitTime = (label = '') => {
-  const [clock, meridiem] = label.trim().split(/\s+/);
-  return [clock, meridiem];
-};
-
-// One card per day. Every activity is a row: time on the left, a circle, then the title.
-// Circles are joined by short connector lines. A single Edit / Delete pair applies to the whole day.
+// Each stop has one time and location, followed by its activities.
 export default function ItineraryCard({ entries, onToggleActivity, onDelete, onEdit }) {
-  // The time is shown on the first activity of each plan only
-  const rows = entries.flatMap((entry) =>
-    entry.activities.map((activity, index) => ({ entry, activity, showTime: index === 0 }))
-  );
+  const activities = entries.flatMap((entry) => entry.activities);
+  const completed = activities.filter((activity) => activity.done).length;
+
   return (
-    <Card style={styles.card}>
-      {rows.map(({ entry, activity, showTime }, index) => {
-        const [clock, meridiem] = splitTime(entry.time);
-        const isLast = index === rows.length - 1;
-        return (
-          <View key={activity.id} style={styles.row}>
-            <View style={styles.timeColumn}>
-              {showTime ? (
-                <>
-                  <AppText style={styles.clock}>{clock}</AppText>
-                  {meridiem ? <AppText style={styles.meridiem}>{meridiem}</AppText> : null}
-                </>
+    <View style={styles.body}>
+      {entries.map((entry, index) => (
+        <View key={entry.id} style={styles.stop}>
+          {/* The line connects the times, even when an activity wraps */}
+          <View style={styles.timeline} aria-hidden>
+            <View style={styles.dot} />
+            {index < entries.length - 1 ? <View style={styles.line} /> : null}
+          </View>
+
+          <View style={styles.details}>
+            <View style={styles.stopHeader}>
+              <AppText style={styles.time}>{entry.time}</AppText>
+              {entry.location ? (
+                <View style={styles.location}>
+                  <MapPin size={15} color="#52645B" strokeWidth={1.75} aria-hidden />
+                  <AppText style={styles.place}>{entry.location}</AppText>
+                </View>
               ) : null}
             </View>
 
-            <Pressable
-              onPress={() => onToggleActivity(entry.id, activity.id)}
-              accessibilityRole="checkbox"
-              accessibilityState={{
-                checked: activity.done,
-              }}
-              accessibilityLabel={`${entry.time} ${activity.title}`}
-              style={styles.activity}
-            >
-              <View style={styles.circleColumn}>
-                <View style={[styles.circle, activity.done && styles.circleDone]}>
-                  {activity.done ? <Check size={14} color="#FFFFFF" strokeWidth={3} /> : null}
+            {entry.activities.map((activity) => (
+              <Pressable
+                key={activity.id}
+                onPress={() => onToggleActivity(entry.id, activity.id)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: activity.done }}
+                accessibilityLabel={`${entry.time} ${activity.title}`}
+                style={({ pressed }) => [styles.activity, pressed && styles.pressed]}
+              >
+                <AppText style={[styles.title, activity.done && styles.completed]}>
+                  {activity.title}
+                </AppText>
+                <View style={[styles.circle, activity.done && styles.checked]} aria-hidden>
+                  {activity.done ? <Check size={15} color="#FFFFFF" strokeWidth={3} /> : null}
                 </View>
-                {!isLast ? <View style={styles.connector} /> : null}
-              </View>
-
-              <AppText style={[styles.activityLabel, activity.done && styles.completedLabel]}>
-                {activity.title}
-              </AppText>
-            </Pressable>
+              </Pressable>
+            ))}
           </View>
-        );
-      })}
+        </View>
+      ))}
 
-      <View style={styles.actions}>
-        <ActionButton action="edit" size="sm" onPress={onEdit} accessibilityLabel="Edit day" />
-        <ActionButton action="delete" size="sm" onPress={onDelete} accessibilityLabel="Delete day" />
+      {/* Progress and actions for the whole day */}
+      <View style={styles.footer}>
+        <AppText style={styles.count}>
+          {completed}/{activities.length} done
+        </AppText>
+        <View style={styles.actions}>
+          <ActionButton action="edit" onPress={onEdit} accessibilityLabel="Edit day" />
+          <ActionButton action="delete" onPress={onDelete} accessibilityLabel="Delete day" />
+        </View>
       </View>
-    </Card>
+    </View>
   );
 }
+
 const styles = StyleSheet.create({
-  card: {
-    marginTop: rem(0.75),
-    padding: rem(1.25),
+  body: {
+    paddingHorizontal: 16,
+    paddingTop: 18,
   },
-  row: {
+  stop: {
     flexDirection: 'row',
-    minHeight: rem(3.5),
+    gap: 12,
   },
-  timeColumn: {
-    width: rem(4.25),
-    alignItems: 'flex-end',
-    paddingRight: rem(0.75),
-  },
-  clock: {
-    fontFamily: fonts.semibold,
-    fontSize: 16,
-    lineHeight: CIRCLE,
-    color: colors.ink,
-  },
-  meridiem: {
-    marginTop: -2,
-    fontFamily: fonts.medium,
-    fontSize: 13,
-    lineHeight: 16,
-    color: colors.muted,
-  },
-  activity: {
-    flex: 1,
-    flexDirection: 'row',
-  },
-  circleColumn: {
-    width: CIRCLE,
+  timeline: {
     alignItems: 'center',
+    paddingTop: 5,
   },
-  circle: {
-    height: CIRCLE,
-    width: CIRCLE,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 9999,
-    borderWidth: 2,
-    borderColor: colors.brand[500],
-    backgroundColor: '#FFFFFF',
+  dot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: colors.brand[600],
+    borderWidth: 3,
+    borderColor: colors.brand[200],
   },
-  circleDone: {
-    backgroundColor: colors.brand[500],
-  },
-  connector: {
+  line: {
     flex: 1,
     width: 2,
-    marginVertical: 4,
-    borderRadius: 1,
-    backgroundColor: '#D1D5DB',
+    backgroundColor: colors.brand[200],
+    marginBottom: -5,
   },
-  activityLabel: {
+  details: {
     flex: 1,
-    marginLeft: rem(0.75),
-    fontFamily: fonts.medium,
-    fontSize: 17,
-    lineHeight: CIRCLE,
-    color: colors.ink,
+    paddingBottom: 14,
   },
-  completedLabel: {
-    color: colors.muted,
+  stopHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    columnGap: 12,
+  },
+  time: {
+    fontFamily: fonts.extrabold,
+    fontVariant: ['tabular-nums'],
+    color: colors.brand[700],
+    fontSize: rem(0.9375),
+    lineHeight: 22,
+  },
+  location: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: 4,
+  },
+  place: {
+    flexShrink: 1,
+    color: '#52645B',
+    fontSize: rem(0.875),
+    lineHeight: 22,
+  },
+  activity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 48,
+    gap: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  pressed: {
+    backgroundColor: colors.brand[50],
+  },
+  title: {
+    flex: 1,
+    fontFamily: fonts.bold,
+    fontSize: rem(1.0625),
+    lineHeight: rem(1.5),
+  },
+  completed: {
+    fontFamily: fonts.semibold,
+    color: '#586B61',
     textDecorationLine: 'line-through',
   },
-  actions: {
-    marginTop: rem(1),
+  circle: {
+    height: 24,
+    width: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: colors.brand[600],
+  },
+  checked: {
+    backgroundColor: colors.brand[600],
+  },
+  footer: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: rem(0.75),
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: '#DFEAE4',
+  },
+  count: {
+    fontFamily: fonts.semibold,
+    color: '#52645B',
+    fontSize: rem(0.875),
+  },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
   },
 });

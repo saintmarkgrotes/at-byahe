@@ -25,7 +25,7 @@ export default function ItineraryCard({ entries, onToggleActivity, onDelete, onE
         const [clock, meridiem] = splitTime(entry.time);
         const isLast = index === rows.length - 1;
         return (
-          <View key={activity.id} style={styles.row}>
+          <View key={activity.id ?? 'default-activity'} style={styles.row}>
             <View style={styles.timeColumn}>
               {showTime ? (
                 <>
@@ -61,7 +61,9 @@ export default function ItineraryCard({ entries, onToggleActivity, onDelete, onE
 
       <View style={styles.actions}>
         <ActionButton action="edit" size="sm" onPress={onEdit} accessibilityLabel="Edit day" />
-        <ActionButton action="delete" size="sm" onPress={onDelete} accessibilityLabel="Delete day" />
+        {onDelete ? (
+          <ActionButton action="delete" size="sm" onPress={onDelete} accessibilityLabel="Delete day" />
+        ) : null}
       </View>
     </Card>
   );

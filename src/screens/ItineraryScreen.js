@@ -8,7 +8,6 @@ import { ActionButton, AppText, EmptyState } from '../components/common';
 import TripSelector from '../components/common/TripSelector';
 import {
   DayTabs,
-  DayHeader,
   EditDayModal,
   EditEntryModal,
   ItineraryCard,
@@ -18,7 +17,7 @@ import {
 import NewTripModal from '../components/home/NewTripModal';
 import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
 import { useTrips } from '../context/TripsContext';
-import { formatFullDate, getDayLabel, getTripLength, getTripDayDate, toIsoDate } from '../utils/date';
+import { formatFullDate, getTripLength, getTripDayDate, toIsoDate } from '../utils/date';
 import { confirmDelete } from '../utils/confirm';
 const TABS = ['Itinerary', 'Notes'];
 export default function ItineraryScreen() {
@@ -157,7 +156,10 @@ function TripItinerary() {
           ) : (
             <>
               <View style={styles.itinerarySection}>
-                <AppText variant="heading">Itinerary</AppText>
+                <AppText
+                  done={doneDates.includes(activeDate)}
+                  onToggleDone={() => toggleDayDone(trip.id, activeDate)}
+                  variant="heading">Itinerary</AppText>
               </View>
 
               <DayTabs
@@ -166,13 +168,6 @@ function TripItinerary() {
                 startDate={trip.startDate}
                 value={activeDate}
                 onChange={setSelectedDate}
-              />
-
-              <DayHeader
-                dayLabel={getDayLabel(trip.startDate, activeDate)}
-                dateLabel={formatFullDate(activeDate)}
-                done={doneDates.includes(activeDate)}
-                onToggleDone={() => toggleDayDone(trip.id, activeDate)}
               />
 
               {dayEntries.length === 0 ? (

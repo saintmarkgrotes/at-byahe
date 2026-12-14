@@ -28,6 +28,12 @@ Use **Activity day** in New Trip or Add/Edit Plan to choose Day One, Day Two, or
 
 Trip status follows calendar dates. Reviewed days are marked manually, separately from individual activity checkboxes; changing a plan clears its reviewed-day marker.
 
+New trips with no activities start with an **Untitled activity** at **6:00 AM** on the selected activity day. A blank activity title or start time uses the same defaults while preserving any value you enter. Editing an existing trip does not add a default activity.
+
+Previously saved trips with no plans receive this default activity once, on Day One. Deleting it keeps it deleted. The itinerary opens today when it has activities, otherwise the first planned day; choosing a day manually always takes priority.
+
+Each empty day displays an editable **Untitled activity** at **6:00 AM** beneath the day tabs. This draft is saved when you edit and save it or mark it complete. Browsing empty days does not create extra saved plans.
+
 ## Checks
 
 ```sh
@@ -36,4 +42,4 @@ npm run lint
 npx expo export --platform all
 ```
 
-For device verification: create an empty trip, add plans on multiple dates, edit and delete plans, pack/rename items, switch trips, edit trip dates, add notes/name, close and reopen the app, and delete the selected trip. Test keyboard behavior and date/time pickers on both Android and iOS.
+For device verification: create a trip with blank activity fields and check its default activity, add plans on multiple dates, edit and delete plans, pack/rename items, switch trips, edit trip dates, add notes/name, close and reopen the app, and delete the selected trip. Test keyboard behavior and date/time pickers on both Android and iOS.

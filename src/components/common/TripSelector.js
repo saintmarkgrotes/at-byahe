@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
   },
   tripSelected: {
     borderColor: colors.brand[700],
-    backgroundColor: colors.brand[700],
+    backgroundColor: colors.brand[600],
   },
   tripDefault: {
     borderColor: colors.brand[200],

@@ -8,7 +8,6 @@ import { ActionButton, AppText, EmptyState } from '../components/common';
 import TripSelector from '../components/common/TripSelector';
 import {
   DayTabs,
-  DayHeader,
   EditDayModal,
   EditEntryModal,
   ItineraryCard,
@@ -18,8 +17,9 @@ import {
 import NewTripModal from '../components/home/NewTripModal';
 import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
 import { useTrips } from '../context/TripsContext';
-import { formatFullDate, getDayLabel, getTripLength, getTripDayDate, toIsoDate } from '../utils/date';
+import { formatFullDate, getTripLength, getTripDayDate, toIsoDate } from '../utils/date';
 import { confirmDelete } from '../utils/confirm';
+import { getActiveItineraryDate, getDayEntries } from '../utils/itinerary';
 const TABS = ['Itinerary', 'Notes'];
 export default function ItineraryScreen() {
   return <TripItinerary />;
@@ -77,13 +77,24 @@ function TripItinerary() {
     getTripDayDate(trip.startDate, i + 1)
   );
   const today = toIsoDate(new Date());
-  // Open on the day you picked, else today if it's in the trip, else Day 1
-  const activeDate = tripDays.includes(selectedDate)
-    ? selectedDate
-    : tripDays.includes(today)
-      ? today
-      : trip.startDate;
-  const dayEntries = entries.filter((e) => e.date === activeDate);
+  const activeDate = getActiveItineraryDate(trip, entries, selectedDate, today);
+  const dayEntries = getDayEntries(trip, entries, activeDate);
+  const isDraft = dayEntries[0].id === null;
+
+  const toggleDayActivity = (entryId, activityId) => {
+    if (!isDraft) {
+      toggleActivity(entryId, activityId);
+      return;
+    }
+    const draft = dayEntries[0];
+    const entry = addEntry(trip.id, {
+      date: draft.date,
+      time: draft.time,
+      location: draft.location,
+      activities: draft.activities.map((activity) => activity.title),
+    });
+    toggleActivity(entry.id, entry.activities[0].id);
+  };
 
   const saveEntry = (id, form) => {
     if (id) updateEntry(id, form);
@@ -137,7 +148,7 @@ function TripItinerary() {
           <SegmentTabs tabs={TABS} active={activeTab} onChange={setActiveTab} />
           {activeTab === 'Notes' ? (
             <View style={styles.notesSection}>
-              <AppText variant="heading">Trip notes</AppText>
+              <AppText variant="heading">Notes</AppText>
               <TextInput
                 accessibilityLabel="Notes"
                 multiline
@@ -157,7 +168,10 @@ function TripItinerary() {
           ) : (
             <>
               <View style={styles.itinerarySection}>
-                <AppText variant="heading">Itinerary</AppText>
+                <AppText
+                  done={doneDates.includes(activeDate)}
+                  onToggleDone={() => toggleDayDone(trip.id, activeDate)}
+                  variant="heading">Itinerary</AppText>
               </View>
 
               <DayTabs
@@ -168,33 +182,18 @@ function TripItinerary() {
                 onChange={setSelectedDate}
               />
 
-              <DayHeader
-                dayLabel={getDayLabel(trip.startDate, activeDate)}
-                dateLabel={formatFullDate(activeDate)}
-                done={doneDates.includes(activeDate)}
-                onToggleDone={() => toggleDayDone(trip.id, activeDate)}
-              />
-
-              {dayEntries.length === 0 ? (
-                <EmptyState
-                  title="No plans for this day"
-                  message="Tap + Add Plan to add something for this day."
-                  style={{ marginTop: rem(0.75) }}
-                />
-              ) : (
-                <ItineraryCard
+              <ItineraryCard
                   entries={dayEntries}
-                  onToggleActivity={toggleActivity}
-                  onEdit={() => setEditingDay(dayEntries)}
-                  onDelete={() =>
+                  onToggleActivity={toggleDayActivity}
+                  onEdit={() => isDraft ? setEditingEntry(dayEntries[0]) : setEditingDay(dayEntries)}
+                  onDelete={isDraft ? undefined : () =>
                     confirmDelete(
                       'Delete this day?',
                       `Remove ${dayEntries.length === 1 ? 'the plan' : `all ${dayEntries.length} plans`} on ${formatFullDate(activeDate)}?`,
                       () => dayEntries.forEach((e) => deleteEntry(e.id))
                     )
                   }
-                />
-              )}
+              />
             </>
           )}
         </View>

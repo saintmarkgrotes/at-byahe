@@ -13,6 +13,9 @@ import { ChevronDown, ChevronUp, X } from 'lucide-react-native';
 import colors from '../../constants/colors';
 import { toIsoDate, parseDate } from '../../utils/date';
 import { AppText } from '../common';
+import TripDaySelector from '../common/TripDaySelector';
+import ActivityInput from './ActivityInput';
+import { withPendingActivity } from '../../utils/activities';
 import ChipInput from './ChipInput';
 import FormField, { inputStyle } from './FormField';
 import PickerField from './PickerField';
@@ -64,6 +67,9 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
     if (!endDate) nextErrors.endDate = 'Pick an end date.';
     if (startDate && endDate && endIso < startIso) {
       nextErrors.endDate = 'End date must be on or after the start date.';
+    }
+    if (!trip && (!activityDate || activityDate > endIso)) {
+      nextErrors.activityDay = 'Choose an activity day within your trip dates.';
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -174,33 +180,47 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
             </View>
 
             {!trip && (
-              <View style={styles.optional}>
-                <AppText accessibilityRole="header" style={styles.optionalTitle}>
-                  Optional trip plans
-                </AppText>
-                <OptionalSection
-                  title="Activities"
-                  expanded={activitiesOpen}
-                  onPress={() => setActivitiesOpen((open) => !open)}
+              <>
+                <FormField label="Things to bring" hint="Becomes this trip's packing list.">
+                  <ChipInput
+                    items={packingItems}
+                    onChange={setPackingItems}
+                    text={packingText}
+                    onChangeText={setPackingText}
+                    accessibilityLabel="Things to bring"
+                  />
+                </FormField>
+
+                <FormField label="Activity day" error={errors.activityDay}>
+                  <TripDaySelector
+                    startDate={startIso}
+                    endDate={endIso}
+                    value={activityDate}
+                    onChange={(date) => {
+                      setActivityDay(getTripLength(startIso, date));
+                      setErrors((current) => ({
+                        ...current,
+                        activityDay: undefined,
+                      }));
+                    }}
+                  />
+                </FormField>
+
+                <FormField
+                  label="Activities"
+                  hint="Leave blank for an Untitled activity at 6:00 AM on the selected day. Missing start times default to 6:00 AM."
                 >
-                  <TripActivityFields startDate={startIso} endDate={endIso} activities={activities} />
-                </OptionalSection>
-                <OptionalSection
-                  title="Packing list"
-                  expanded={packingOpen}
-                  onPress={() => setPackingOpen((open) => !open)}
-                >
-                  <FormField label="Things to bring">
-                    <ChipInput
-                      items={packingItems}
-                      onChange={setPackingItems}
-                      text={packingText}
-                      onChangeText={setPackingText}
-                      accessibilityLabel="Things to bring"
-                    />
-                  </FormField>
-                </OptionalSection>
-              </View>
+                  <ActivityInput
+                    items={activities}
+                    onChange={setActivities}
+                    text={activityText}
+                    onChangeText={setActivityText}
+                    time={activityTime}
+                    onChangeTime={setActivityTime}
+                    accessibilityLabel="Activities"
+                  />
+                </FormField>
+              </>
             )}
             {errors.submit ? (
               <AppText accessibilityRole="alert" style={styles.error}>

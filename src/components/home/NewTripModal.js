@@ -1,4 +1,3 @@
-import { fonts, rem } from '../../constants/typography';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -8,18 +7,24 @@ import {
   ScrollView,
   TextInput,
   View,
-  StyleSheet,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import colors from '../../constants/colors';
+<<<<<<< HEAD
+=======
 import { SCREEN_PADDING } from '../../constants/layout';
+>>>>>>> main
 import { toIsoDate, parseDate } from '../../utils/date';
 import { AppText } from '../common';
 import ChipInput from './ChipInput';
 import FormField, { inputStyle } from './FormField';
 import PickerField from './PickerField';
 import TripActivityFields, { useTripActivities } from './TripActivityFields';
+<<<<<<< HEAD
+import styles from './newTripModalStyles';
+=======
+>>>>>>> main
 import { withPending } from '../../utils/list';
 
 // Bottom-sheet form for planning a new trip. Where each field ends up:
@@ -100,42 +105,41 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
         {/* Tap the dark area above the sheet to close */}
         <Pressable style={styles.dismissArea} onPress={handleClose} accessibilityLabel="Close" />
 
-        <View
-          style={[
-            styles.sheet,
-            {
-              paddingBottom: insets.bottom + 12,
-            },
-          ]}
-        >
+        <View style={styles.sheet}>
           {/* Header */}
           <View style={styles.header}>
-            <View>
-              <AppText variant="heading">{trip ? 'Edit Trip' : 'New Trip'}</AppText>
-              <AppText variant="muted">
+            <View style={styles.headerText}>
+              <AppText accessibilityRole="header" style={styles.title}>
+                {trip ? 'Edit Trip' : 'New Trip'}
+              </AppText>
+              <AppText variant="muted" style={styles.subtitle}>
                 {trip ? 'Update your destination and dates' : 'Plan your next trip'}
               </AppText>
             </View>
             <Pressable
               onPress={handleClose}
-              hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel="Close"
+              style={({ pressed, hovered, focused }) => [
+                styles.closeButton,
+                (pressed || hovered) && styles.secondaryActive,
+                focused && styles.focus,
+              ]}
             >
-              <X size={24} color={colors.ink} strokeWidth={1.75} />
+              <X size={20} color={colors.brand[700]} strokeWidth={1.75} />
             </Pressable>
           </View>
 
           {/* Form */}
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{
-              paddingHorizontal: SCREEN_PADDING,
-              paddingBottom: 8,
-            }}
+            style={styles.scroll}
+            contentContainerStyle={styles.form}
           >
-            <FormField label="Destination" error={errors.destination}>
+            <AppText accessibilityRole="header" style={styles.sectionTitle}>
+              Trip details
+            </AppText>
+            <FormField label="Destination" error={errors.destination} style={styles.firstField}>
               <TextInput
                 value={destination}
                 onChangeText={setDestination}
@@ -186,17 +190,31 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
 
             {!trip && (
               <>
-                <FormField label="Things to bring" hint="Becomes this trip's packing list.">
-                  <ChipInput
-                    items={packingItems}
-                    onChange={setPackingItems}
-                    text={packingText}
-                    onChangeText={setPackingText}
-                    accessibilityLabel="Things to bring"
-                  />
-                </FormField>
+                <View style={styles.dividedSection}>
+                  <AppText accessibilityRole="header" style={styles.sectionTitle}>
+                    Itinerary
+                  </AppText>
+                  <TripActivityFields startDate={startIso} endDate={endIso} activities={activities} />
+                </View>
 
+<<<<<<< HEAD
+                <View style={styles.dividedSection}>
+                  <AppText accessibilityRole="header" style={styles.sectionTitle}>
+                    Packing list
+                  </AppText>
+                  <FormField label="Things to bring" style={styles.firstField}>
+                    <ChipInput
+                      items={packingItems}
+                      onChange={setPackingItems}
+                      text={packingText}
+                      onChangeText={setPackingText}
+                      accessibilityLabel="Things to bring"
+                    />
+                  </FormField>
+                </View>
+=======
                 <TripActivityFields startDate={startIso} endDate={endIso} activities={activities} />
+>>>>>>> main
               </>
             )}
             {errors.submit ? (
@@ -207,12 +225,30 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
           </ScrollView>
 
           {/* Buttons stay visible while the form scrolls */}
-          <View style={styles.actions}>
-            <Pressable onPress={handleClose} accessibilityRole="button" style={styles.cancelButton}>
-              <AppText style={styles.cancelLabel}>Cancel</AppText>
+          <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+            <Pressable
+              onPress={handleClose}
+              accessibilityRole="button"
+              style={({ pressed, hovered, focused }) => [
+                styles.action,
+                styles.cancelButton,
+                (pressed || hovered) && styles.secondaryActive,
+                focused && styles.focus,
+              ]}
+            >
+              <AppText style={styles.actionLabel}>Cancel</AppText>
             </Pressable>
-            <Pressable onPress={handleSave} accessibilityRole="button" style={styles.saveButton}>
-              <AppText style={styles.saveLabel}>Save Trip</AppText>
+            <Pressable
+              onPress={handleSave}
+              accessibilityRole="button"
+              style={({ pressed, hovered, focused }) => [
+                styles.action,
+                styles.saveButton,
+                (pressed || hovered) && styles.primaryActive,
+                focused && styles.focus,
+              ]}
+            >
+              <AppText style={[styles.actionLabel, styles.saveLabel]}>Save Trip</AppText>
             </Pressable>
           </View>
         </View>
@@ -220,69 +256,3 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
     </Modal>
   );
 }
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-  },
-  dismissArea: {
-    flex: 1,
-  },
-  sheet: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: '#FFFFFF',
-    maxHeight: '90%',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    paddingTop: rem(1.5),
-    paddingHorizontal: SCREEN_PADDING,
-  },
-  dates: {
-    flexDirection: 'row',
-    gap: rem(0.75),
-  },
-  dateField: {
-    flex: 1,
-  },
-  error: {
-    marginTop: rem(1),
-    color: '#DC2626',
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: rem(0.75),
-    paddingTop: rem(0.75),
-    paddingHorizontal: SCREEN_PADDING,
-  },
-  cancelButton: {
-    flex: 1,
-    alignItems: 'center',
-    borderRadius: 9999,
-    backgroundColor: '#E5E7EB',
-    paddingVertical: rem(0.875),
-  },
-  cancelLabel: {
-    fontFamily: fonts.semibold,
-    fontSize: rem(1),
-    lineHeight: rem(1.5),
-    color: colors.muted,
-  },
-  saveButton: {
-    flex: 1,
-    alignItems: 'center',
-    borderRadius: 9999,
-    backgroundColor: colors.brand[500],
-    paddingVertical: rem(0.875),
-  },
-  saveLabel: {
-    fontFamily: fonts.semibold,
-    fontSize: rem(1),
-    lineHeight: rem(1.5),
-    color: '#FFFFFF',
-  },
-});

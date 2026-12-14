@@ -136,7 +136,7 @@ function TripItinerary() {
           <SegmentTabs tabs={TABS} active={activeTab} onChange={setActiveTab} />
           {activeTab === 'Notes' ? (
             <View style={styles.notesSection}>
-              <AppText variant="heading">Trip notes</AppText>
+              <AppText variant="heading">Notes</AppText>
               <TextInput
                 accessibilityLabel="Notes"
                 multiline

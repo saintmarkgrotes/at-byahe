@@ -25,7 +25,13 @@
       "expo-status-bar",
       "@react-native-community/datetimepicker",
       "expo-splash-screen",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "At Byahe uses your location to show the weather where you are."
+        }
+      ]
     ]
   }
 }

@@ -26,6 +26,12 @@ export default function HomeScreen() {
   const currentTrips = trips.filter((trip) => trip.status === 'ongoing');
   const upcomingTrips = trips.filter((trip) => trip.status === 'planned');
   const pastTrips = trips.filter((trip) => trip.status === 'completed');
+  // Trips are ordered by start date. Past trips are previewed by their end date.
+  const currentPreview = currentTrips[currentTrips.length - 1];
+  const pastPreview = pastTrips.reduce(
+    (latest, trip) => (!latest || trip.endDate >= latest.endDate ? trip : latest),
+    undefined
+  );
   const packingByTrip = new Map(packingLists.map((list) => [list.tripId, list]));
   // Upcoming trips are already ordered by start date. Skip trips without a packing list.
   const upcomingPackingLists = upcomingTrips
@@ -86,19 +92,20 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
-        {(currentTrips.length > 0 || pastTrips.length > 0) && (
+        {(currentPreview || pastPreview) && (
           <View style={styles.tripColumns}>
             <TripColumn
               title="Current Trips"
-              trips={currentTrips}
+              trip={currentPreview}
               emptyMessage="No trips in progress."
               onTripPress={handleTripPress}
             />
             <TripColumn
               title="Past Trips"
-              trips={[...pastTrips].reverse()}
+              trip={pastPreview}
               emptyMessage="No completed trips."
-              onTripPress={handleTripPress}
+              actionLabel="Open Profile"
+              onTripPress={() => navigation.navigate('Profile')}
             />
           </View>
         )}

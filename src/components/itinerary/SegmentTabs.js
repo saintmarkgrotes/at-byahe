@@ -3,10 +3,10 @@ import colors from '../../constants/colors';
 import { Pressable, View, StyleSheet } from 'react-native';
 import { AppText } from '../common';
 
-// Row of equal-width pills (Itinerary / Map / Notes). The active one is green.
+// iOS-style segmented control: a light gray track with a white pill on the active tab.
 export default function SegmentTabs({ tabs, active, onChange }) {
   return (
-    <View style={styles.tabs}>
+    <View style={styles.track}>
       {tabs.map((tab) => {
         const isActive = tab === active;
         return (
@@ -17,11 +17,9 @@ export default function SegmentTabs({ tabs, active, onChange }) {
             accessibilityState={{
               selected: isActive,
             }}
-            style={[styles.tab, isActive ? styles.activeTab : styles.inactiveTab]}
+            style={[styles.tab, isActive && styles.activeTab]}
           >
-            <AppText style={[styles.label, isActive ? styles.activeLabel : styles.inactiveLabel]}>
-              {tab}
-            </AppText>
+            <AppText style={[styles.label, isActive && styles.activeLabel]}>{tab}</AppText>
           </Pressable>
         );
       })}
@@ -29,31 +27,34 @@ export default function SegmentTabs({ tabs, active, onChange }) {
   );
 }
 const styles = StyleSheet.create({
-  tabs: {
+  track: {
     flexDirection: 'row',
-    gap: rem(0.75),
+    borderRadius: 18,
+    backgroundColor: '#EEEEF0',
+    padding: 4,
   },
   tab: {
     flex: 1,
     alignItems: 'center',
-    borderRadius: 9999,
-    paddingVertical: rem(0.75),
+    justifyContent: 'center',
+    borderRadius: 14,
+    paddingVertical: rem(0.625),
   },
   activeTab: {
-    backgroundColor: colors.brand[500],
-  },
-  inactiveTab: {
-    backgroundColor: '#E5E7EB',
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 2,
   },
   label: {
     fontFamily: fonts.medium,
     fontSize: rem(1),
     lineHeight: rem(1.5),
+    color: colors.ink,
   },
   activeLabel: {
-    color: '#FFFFFF',
-  },
-  inactiveLabel: {
-    color: colors.muted,
+    fontFamily: fonts.semibold,
   },
 });

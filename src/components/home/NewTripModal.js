@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import colors from '../../constants/colors';
+import { SCREEN_PADDING } from '../../constants/layout';
 import { toIsoDate, parseDate } from '../../utils/date';
 import { AppText } from '../common';
 import ChipInput from './ChipInput';
@@ -204,6 +205,17 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
                     />
                   </FormField>
                 </View>
+                <FormField label="Things to bring" hint="Becomes this trip's packing list.">
+                  <ChipInput
+                    items={packingItems}
+                    onChange={setPackingItems}
+                    text={packingText}
+                    onChangeText={setPackingText}
+                    accessibilityLabel="Things to bring"
+                  />
+                </FormField>
+
+                <TripActivityFields startDate={startIso} endDate={endIso} activities={activities} />
               </>
             )}
             {errors.submit ? (

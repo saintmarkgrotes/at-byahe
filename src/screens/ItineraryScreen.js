@@ -170,13 +170,7 @@ function TripItinerary() {
                 onChange={setSelectedDate}
               />
 
-              {dayEntries.length === 0 ? (
-                <EmptyState
-                  title="No plans for this day"
-                  message="Tap + Add Plan to add something for this day."
-                  style={{ marginTop: rem(0.75) }}
-                />
-              ) : (
+              {dayEntries.length > 0 && (
                 <ItineraryCard
                   entries={dayEntries}
                   onToggleActivity={toggleActivity}

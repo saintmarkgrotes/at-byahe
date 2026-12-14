@@ -17,7 +17,8 @@ import { SCREEN_PADDING } from '../../constants/layout';
 import { toIsoDate, parseDate, getTripDayDate, getTripLength } from '../../utils/date';
 import { AppText } from '../common';
 import TripDaySelector from '../common/TripDaySelector';
-import ActivityInput, { NEEDS_TIME_MESSAGE, withPendingActivity } from './ActivityInput';
+import ActivityInput from './ActivityInput';
+import { withPendingActivity } from '../../utils/activities';
 import ChipInput from './ChipInput';
 import FormField, { inputStyle } from './FormField';
 import PickerField from './PickerField';
@@ -74,9 +75,7 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
     if (startDate && endDate && toIsoDate(endDate) < toIsoDate(startDate)) {
       nextErrors.endDate = 'End date must be on or after the start date.';
     }
-// Text typed but not added yet still needs its own start time
-    if (activityText.trim() && !activityTime) nextErrors.activityTime = NEEDS_TIME_MESSAGE;
-    if (finalActivities.length > 0 && (!activityDate || activityDate > endIso)) {
+    if (!trip && (!activityDate || activityDate > endIso)) {
       nextErrors.activityDay = 'Choose an activity day within your trip dates.';
     }
     setErrors(nextErrors);
@@ -226,7 +225,6 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
 
                 <FormField
                   label="Activities"
-                  error={errors.activityTime}
                   hint="Each activity has its own start time. Added to the selected day."
                 >
                   <ActivityInput
@@ -235,14 +233,7 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
                     text={activityText}
                     onChangeText={setActivityText}
                     time={activityTime}
-                    onChangeTime={(time) => {
-                      setActivityTime(time);
-                      setErrors((current) => ({ ...current, activityTime: undefined }));
-                    }}
-                    onMissingTime={() =>
-                      setErrors((current) => ({ ...current, activityTime: NEEDS_TIME_MESSAGE }))
-                    }
-                    hasTimeError={!!errors.activityTime}
+                    onChangeTime={setActivityTime}
                     accessibilityLabel="Activities"
                   />
                 </FormField>

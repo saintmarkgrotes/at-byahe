@@ -20,8 +20,52 @@ const form = {
   packingItems: [],
 };
 const plan = { date: '2026-10-02', time: '9:00 AM', location: 'Park', activities: ['Walk'] };
-const addTrip = (state = emptyState(), id = 'trip1') =>
-  changeState(state, { type: 'addTrip', id, form });
+const addEmptyTrip = (state = emptyState(), id = 'trip1') =>
+  changeState(changeState(state, { type: 'addTrip', id, form }), {
+    type: 'deleteEntry', id: `${id}-first`,
+  });
+
+test('blank new trips create one default activity on the selected day and persist it', () => {
+  for (const activities of [undefined, [], [{ title: '   ', time: '' }]]) {
+    for (const activityDate of [undefined, '2026-10-03']) {
+      const state = changeState(emptyState(), {
+        type: 'addTrip', id: 'trip1', form: { ...form, activities, activityDate },
+      });
+      const restored = decodeState(encodeState(state));
+      assert.equal(restored.itinerary.length, 1);
+      const entry = restored.itinerary[0];
+      assert.equal(entry.date, activityDate ?? form.startDate);
+      assert.equal(entry.time, '6:00 AM');
+      assert.equal(entry.location, form.destination);
+      assert.equal(entry.activities.length, 1);
+      assert.equal(entry.activities[0].title, 'Untitled activity');
+      assert.equal(entry.activities[0].done, false);
+    }
+  }
+});
+
+test('new trip defaults preserve supplied titles and times without adding extra activities', () => {
+  const activities = [
+    { title: 'Breakfast', time: '' },
+    { title: '', time: '8:00 AM' },
+    { title: 'Walk', time: '9:00 AM' },
+    { title: 'Coffee', time: '9:00 AM' },
+  ];
+  const state = changeState(emptyState(), {
+    type: 'addTrip', id: 'trip1', form: { ...form, activities },
+  });
+  assert.deepEqual(state.itinerary.map(({ time, activities: items }) => ({
+    time, titles: items.map((item) => item.title),
+  })), [
+    { time: '6:00 AM', titles: ['Breakfast'] },
+    { time: '8:00 AM', titles: ['Untitled activity'] },
+    { time: '9:00 AM', titles: ['Walk', 'Coffee'] },
+  ]);
+  assert.throws(() => changeState(emptyState(), {
+    type: 'addTrip', id: 'bad',
+    form: { ...form, activities: [{ title: 'Walk', time: '25:00 AM' }] },
+  }), /valid time/);
+});
 
 test('saving pending activity input defaults only missing fields and avoids duplicate rows', () => {
   assert.deepEqual(withPendingActivity([], 'Breakfast', null), [
@@ -33,6 +77,13 @@ test('saving pending activity input defaults only missing fields and avoids dupl
   const items = [{ title: 'Breakfast', time: '6:00 AM' }];
   assert.equal(withPendingActivity(items, '', null), items);
   assert.equal(withPendingActivity(items, ' breakfast ', null), items);
+});
+
+test('trip edits and reloads do not recreate a deleted default activity', () => {
+  let state = changeState(emptyState(), { type: 'addTrip', id: 'trip1', form });
+  state = changeState(state, { type: 'deleteEntry', id: 'trip1-first' });
+  state = changeState(state, { type: 'updateTrip', id: 'trip1', form });
+  assert.equal(decodeState(encodeState(state)).itinerary.length, 0);
 });
 
 test('new trip activities use the selected day and keep it after reloading', () => {
@@ -76,7 +127,7 @@ test('trip day choices resolve calendar boundaries and reject invalid day number
 });
 
 test('empty trip accepts a later-day plan, and can replace its last deleted plan', () => {
-  let s = addTrip();
+  let s = addEmptyTrip();
   s = changeState(s, { type: 'addEntry', id: 'entry1', tripId: 'trip1', form: plan });
   assert.equal(s.itinerary[0].date, '2026-10-02');
   s = changeState(s, { type: 'deleteEntry', id: 'entry1' });
@@ -84,7 +135,7 @@ test('empty trip accepts a later-day plan, and can replace its last deleted plan
   assert.equal(s.itinerary.length, 1);
 });
 test('invalid trip and plan dates are rejected without modifying existing data', () => {
-  const s = addTrip();
+  const s = addEmptyTrip();
   assert.throws(
     () => changeState(s, { type: 'addTrip', id: 'bad', form: { ...form, endDate: '2026-09-30' } }),
     /End date/
@@ -98,7 +149,7 @@ test('invalid trip and plan dates are rejected without modifying existing data',
   assert.equal(s.itinerary.length, 0);
 });
 test('trip edits protect plans outside the proposed dates and retain notes', () => {
-  let s = changeState(addTrip(), { type: 'addEntry', id: 'entry1', tripId: 'trip1', form: plan });
+  let s = changeState(addEmptyTrip(), { type: 'addEntry', id: 'entry1', tripId: 'trip1', form: plan });
   s = changeState(s, { type: 'notes', id: 'trip1', notes: 'Bring a jacket' });
   assert.throws(
     () =>
@@ -118,7 +169,7 @@ test('trip edits protect plans outside the proposed dates and retain notes', () 
   assert.equal(s.itinerary[0].date, plan.date);
 });
 test('deleting a selected trip cleans related data and selects a remaining trip', () => {
-  let s = addTrip(addTrip(), 'trip2');
+  let s = addEmptyTrip(addEmptyTrip(), 'trip2');
   s = changeState(s, { type: 'addEntry', id: 'entry2', tripId: 'trip2', form: plan });
   s = changeState(s, { type: 'addPacking', id: 'item2', tripId: 'trip2', title: 'Jacket' });
   s = changeState(s, { type: 'toggleDay', id: 'trip2', date: plan.date });
@@ -132,13 +183,13 @@ test('deleting a selected trip cleans related data and selects a remaining trip'
   assert.equal(selectedTripOf(s), null);
 });
 test('selection controls the current trip and survives serialization', () => {
-  let s = addTrip(addTrip(), 'trip2');
+  let s = addEmptyTrip(addEmptyTrip(), 'trip2');
   s = changeState(s, { type: 'select', id: 'trip1' });
   assert.equal(selectedTripOf(decodeState(encodeState(s))).id, 'trip1');
   assert.equal(changeState(s, { type: 'select', id: 'missing' }), s);
 });
 test('plan edits keep matching activity completion and reset reviewed days', () => {
-  let s = changeState(addTrip(), { type: 'addEntry', id: 'entry1', tripId: 'trip1', form: plan });
+  let s = changeState(addEmptyTrip(), { type: 'addEntry', id: 'entry1', tripId: 'trip1', form: plan });
   const activityId = s.itinerary[0].activities[0].id;
   s = changeState(s, { type: 'toggleActivity', id: 'entry1', activityId });
   s = changeState(s, { type: 'toggleDay', id: 'trip1', date: plan.date });
@@ -240,9 +291,9 @@ test('storage serializes overlapping saves and can retry after a write failure',
     },
   });
   await store.load();
-  const first = store.save(addTrip());
+  const first = store.save(addEmptyTrip());
   await new Promise((resolve) => setImmediate(resolve));
-  const latest = changeState(addTrip(), { type: 'profile', firstName: 'Latest' });
+  const latest = changeState(addEmptyTrip(), { type: 'profile', firstName: 'Latest' });
   const second = store.save(latest);
   assert.equal(calls, 1);
   release();

@@ -1,4 +1,5 @@
 import { isValidIsoDate, parseTimeLabel } from '../utils/date.js';
+import { DEFAULT_ACTIVITY_TIME, DEFAULT_ACTIVITY_TITLE } from '../utils/activities.js';
 
 export const DEFAULT_CATEGORY = 'Essentials';
 export const emptyState = () => ({
@@ -101,24 +102,27 @@ export function changeState(state, action) {
             })),
           },
         ];
-        // Each new-trip activity is { title, time }. Activities sharing a start time share one plan.
-        const byTime = new Map();
-        for (const activity of form.activities ?? [])
-          if (text(activity?.title))
-            byTime.set(activity.time, [...(byTime.get(activity.time) ?? []), activity.title]);
-        [...byTime].forEach(([time, activities], i) => {
-          next = changeState(next, {
-            type: 'addEntry',
-            id: i === 0 ? `${id}-first` : `${id}-plan${i}`,
-            tripId: id,
-            form: {
-              date: form.activityDate ?? form.startDate,
-              time,
-              location: form.location,
-              activities,
-            },
-          });
+      // Each new-trip activity is { title, time }. Activities sharing a start time share one plan.
+      const byTime = new Map();
+      const initialActivities = form.activities?.length ? form.activities : [{}];
+      for (const activity of initialActivities) {
+        const title = text(activity?.title) ? activity.title.trim() : DEFAULT_ACTIVITY_TITLE;
+        const time = text(activity?.time) ? activity.time : DEFAULT_ACTIVITY_TIME;
+        byTime.set(time, [...(byTime.get(time) ?? []), title]);
+      }
+      [...byTime].forEach(([time, activities], i) => {
+        next = changeState(next, {
+          type: 'addEntry',
+          id: i === 0 ? `${id}-first` : `${id}-plan${i}`,
+          tripId: id,
+          form: {
+            date: form.activityDate ?? form.startDate,
+            time,
+            location: form.location,
+            activities,
+          },
         });
+      });
       return next;
     }
     case 'updateTrip': {

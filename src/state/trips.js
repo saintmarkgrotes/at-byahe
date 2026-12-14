@@ -1,4 +1,7 @@
 import { isValidIsoDate, parseTimeLabel } from '../utils/date.js';
+import { cleanDoneDates, sortEntries, toggleActivity, toggleDay, tripActivityPlans } from './itinerary.js';
+
+export { sortEntries, timeMinutes } from './itinerary.js';
 
 export const DEFAULT_CATEGORY = 'Essentials';
 export const emptyState = () => ({
@@ -40,32 +43,11 @@ export const tripStatus = (trip, today) =>
   trip.endDate < today ? 'completed' : trip.startDate > today ? 'planned' : 'ongoing';
 export const selectedTripOf = (state) =>
   state.trips.find((t) => t.id === state.selectedTripId) ?? state.trips[0] ?? null;
-export const timeMinutes = (label) => {
-  const d = parseTimeLabel(label);
-  return d ? d.getHours() * 60 + d.getMinutes() : 0;
-};
-export const sortEntries = (entries) =>
-  [...entries].sort(
-    (a, b) => a.date.localeCompare(b.date) || timeMinutes(a.time) - timeMinutes(b.time)
-  );
 const activitiesFor = (values, id, old = []) =>
   titles(values).map((title, i) => {
     const existing = old.find((a) => a.title.toLowerCase() === title.toLowerCase());
     return existing ? { ...existing, title } : { id: `${id}-a${i}`, title, done: false };
   });
-function cleanDoneDates(state) {
-  return {
-    ...state,
-    doneDatesByTrip: Object.fromEntries(
-      state.trips.map((trip) => [
-        trip.id,
-        (state.doneDatesByTrip[trip.id] ?? []).filter((date) =>
-          state.itinerary.some((e) => e.tripId === trip.id && e.date === date)
-        ),
-      ])
-    ),
-  };
-}
 export function changeState(state, action) {
   const { type, id, form } = action;
   switch (type) {
@@ -101,24 +83,14 @@ export function changeState(state, action) {
             })),
           },
         ];
-        // Each new-trip activity is { title, time }. Activities sharing a start time share one plan.
-        const byTime = new Map();
-        for (const activity of form.activities ?? [])
-          if (text(activity?.title))
-            byTime.set(activity.time, [...(byTime.get(activity.time) ?? []), activity.title]);
-        [...byTime].forEach(([time, activities], i) => {
-          next = changeState(next, {
-            type: 'addEntry',
-            id: i === 0 ? `${id}-first` : `${id}-plan${i}`,
-            tripId: id,
-            form: {
-              date: form.activityDate ?? form.startDate,
-              time,
-              location: form.location,
-              activities,
-            },
-          });
+      tripActivityPlans(form).forEach((plan, index) => {
+        next = changeState(next, {
+          type: 'addEntry',
+          id: index === 0 ? `${id}-first` : `${id}-plan${index}`,
+          tripId: id,
+          form: plan,
         });
+      });
       return next;
     }
     case 'updateTrip': {
@@ -187,45 +159,10 @@ export function changeState(state, action) {
     }
     case 'deleteEntry':
       return cleanDoneDates({ ...state, itinerary: state.itinerary.filter((e) => e.id !== id) });
-    case 'toggleActivity': {
-      const target = state.itinerary.find((e) => e.id === id);
-      if (!target) return state;
-      const itinerary = state.itinerary.map((e) =>
-        e.id === id
-          ? {
-              ...e,
-              activities: e.activities.map((a) =>
-                a.id === action.activityId ? { ...a, done: !a.done } : a
-              ),
-            }
-          : e
-      );
-      // The day is done once every activity on it is checked, and reopens if one is unchecked.
-      const sameDay = itinerary.filter((e) => e.tripId === target.tripId && e.date === target.date);
-      const allDone = sameDay.every((e) => e.activities.every((a) => a.done));
-      const dates = (state.doneDatesByTrip[target.tripId] ?? []).filter((d) => d !== target.date);
-      return {
-        ...state,
-        itinerary,
-        doneDatesByTrip: {
-          ...state.doneDatesByTrip,
-          [target.tripId]: allDone ? [...dates, target.date] : dates,
-        },
-      };
-    }
-    case 'toggleDay': {
-      if (!state.itinerary.some((e) => e.tripId === id && e.date === action.date)) return state;
-      const dates = state.doneDatesByTrip[id] ?? [];
-      return {
-        ...state,
-        doneDatesByTrip: {
-          ...state.doneDatesByTrip,
-          [id]: dates.includes(action.date)
-            ? dates.filter((d) => d !== action.date)
-            : [...dates, action.date],
-        },
-      };
-    }
+    case 'toggleActivity':
+      return toggleActivity(state, action);
+    case 'toggleDay':
+      return toggleDay(state, action);
     case 'addPacking': {
       if (!text(action.title) || !state.trips.some((t) => t.id === action.tripId)) return state;
       const item = {

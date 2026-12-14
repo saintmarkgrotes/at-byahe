@@ -12,7 +12,6 @@ import {
   EditEntryModal,
   ItineraryCard,
   ItineraryHeader,
-  ItineraryMap,
   SegmentTabs,
 } from '../components/itinerary';
 import NewTripModal from '../components/home/NewTripModal';
@@ -20,7 +19,7 @@ import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
 import { useTrips } from '../context/TripsContext';
 import { formatFullDate, formatLongRange, getDayLabel } from '../utils/date';
 import { confirmDelete } from '../utils/confirm';
-const TABS = ['Itinerary', 'Map', 'Notes'];
+const TABS = ['Itinerary', 'Notes'];
 const STATUS_LABELS = {
   planned: 'Planned',
   ongoing: 'Ongoing',
@@ -123,9 +122,7 @@ function TripItinerary() {
             />
           </View>
           <SegmentTabs tabs={TABS} active={activeTab} onChange={setActiveTab} />
-          {activeTab === 'Map' ? (
-            <ItineraryMap trip={trip} entries={entries} />
-          ) : activeTab === 'Notes' ? (
+          {activeTab === 'Notes' ? (
             <View style={styles.notesSection}>
               <AppText variant="subheading">Trip notes</AppText>
               <TextInput

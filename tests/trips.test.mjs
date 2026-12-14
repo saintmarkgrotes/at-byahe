@@ -67,6 +67,37 @@ test('new trip defaults preserve supplied titles and times without adding extra 
   }), /valid time/);
 });
 
+test('previously saved empty trips receive one persistent default activity', () => {
+  const legacy = addEmptyTrip();
+  delete legacy.trips[0].activitiesInitialized;
+  let state = changeState(decodeState(encodeState(legacy)), { type: 'initializeActivities' });
+  assert.equal(state.itinerary.length, 1);
+  assert.equal(state.itinerary[0].date, form.startDate);
+  assert.equal(state.itinerary[0].time, '6:00 AM');
+  assert.equal(state.itinerary[0].activities[0].title, 'Untitled activity');
+  assert.equal(legacy.itinerary.length, 0);
+  assert.equal(changeState(state, { type: 'initializeActivities' }), state);
+  state = decodeState(encodeState(state));
+  assert.equal(changeState(state, { type: 'initializeActivities' }), state);
+  state = changeState(state, { type: 'deleteEntry', id: state.itinerary[0].id });
+  state = decodeState(encodeState(state));
+  assert.equal(changeState(state, { type: 'initializeActivities' }).itinerary.length, 0);
+});
+
+test('initializing saved trips preserves existing activities and newly emptied trips', () => {
+  let state = changeState(emptyState(), {
+    type: 'addTrip', id: 'trip1',
+    form: { ...form, activities: [{ title: 'Walk', time: '9:00 AM' }] },
+  });
+  delete state.trips[0].activitiesInitialized;
+  const originalEntries = state.itinerary;
+  state = addEmptyTrip(state, 'trip2');
+  state = changeState(state, { type: 'initializeActivities' });
+  assert.deepEqual(state.itinerary, originalEntries);
+  assert.equal(state.trips.every((trip) => trip.activitiesInitialized), true);
+  assert.equal(state.itinerary.some((entry) => entry.tripId === 'trip2'), false);
+});
+
 test('saving pending activity input defaults only missing fields and avoids duplicate rows', () => {
   assert.deepEqual(withPendingActivity([], 'Breakfast', null), [
     { title: 'Breakfast', time: '6:00 AM' },

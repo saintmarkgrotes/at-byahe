@@ -2,6 +2,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Check, Luggage } from "lucide-react-native";
 import { fonts, rem } from "../../constants/typography";
 import colors from "../../constants/colors";
+import { SCREEN_PADDING } from "../../constants/layout";
 import { useTrips } from "../../context/TripsContext";
 import AppText from "./AppText";
 import { formatDateLabel, formatRange, parseDate } from "../../utils/date";
@@ -36,6 +37,8 @@ export default function TripSelector() {
       </View>
       <ScrollView
         horizontal
+        style={styles.scroll}
+        directionalLockEnabled
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
@@ -136,6 +139,10 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     gap: CARD_GAP,
     paddingVertical: 2,
+    paddingHorizontal: SCREEN_PADDING,
+  },
+  scroll: {
+    marginHorizontal: -SCREEN_PADDING,
   },
   trip: {
     width: CARD_WIDTH,

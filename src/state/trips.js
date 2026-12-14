@@ -1,5 +1,7 @@
 import { isValidIsoDate, parseTimeLabel } from '../utils/date.js';
-import { DEFAULT_ACTIVITY_TIME, DEFAULT_ACTIVITY_TITLE } from '../utils/activities.js';
+import { cleanDoneDates, sortEntries, toggleActivity, toggleDay, tripActivityPlans } from './itinerary.js';
+
+export { sortEntries, timeMinutes } from './itinerary.js';
 
 export const DEFAULT_CATEGORY = 'Essentials';
 export const emptyState = () => ({
@@ -49,29 +51,6 @@ const activitiesFor = (values, id, old = []) =>
 export function changeState(state, action) {
   const { type, id, form } = action;
   switch (type) {
-    case 'initializeActivities': {
-      const legacyTrips = state.trips.filter((trip) => !trip.activitiesInitialized);
-      if (!legacyTrips.length) return state;
-      let next = {
-        ...state,
-        trips: state.trips.map((trip) => ({ ...trip, activitiesInitialized: true })),
-      };
-      for (const trip of legacyTrips) {
-        if (next.itinerary.some((entry) => entry.tripId === trip.id)) continue;
-        next = changeState(next, {
-          type: 'addEntry',
-          id: uniqueId(),
-          tripId: trip.id,
-          form: {
-            date: trip.startDate,
-            time: DEFAULT_ACTIVITY_TIME,
-            location: trip.destination,
-            activities: [DEFAULT_ACTIVITY_TITLE],
-          },
-        });
-      }
-      return next;
-    }
     case 'select':
       return state.trips.some((t) => t.id === id) ? { ...state, selectedTripId: id } : state;
     case 'addTrip': {
@@ -83,7 +62,6 @@ export function changeState(state, action) {
         endDate: form.endDate,
         notes: '',
         image: null,
-        activitiesInitialized: true,
       };
       let next = {
         ...state,
@@ -105,25 +83,12 @@ export function changeState(state, action) {
             })),
           },
         ];
-      // Each new-trip activity is { title, time }. Activities sharing a start time share one plan.
-      const byTime = new Map();
-      const initialActivities = form.activities?.length ? form.activities : [{}];
-      for (const activity of initialActivities) {
-        const title = text(activity?.title) ? activity.title.trim() : DEFAULT_ACTIVITY_TITLE;
-        const time = text(activity?.time) ? activity.time : DEFAULT_ACTIVITY_TIME;
-        byTime.set(time, [...(byTime.get(time) ?? []), title]);
-      }
-      [...byTime].forEach(([time, activities], i) => {
+      tripActivityPlans(form).forEach((plan, index) => {
         next = changeState(next, {
           type: 'addEntry',
-          id: i === 0 ? `${id}-first` : `${id}-plan${i}`,
+          id: index === 0 ? `${id}-first` : `${id}-plan${index}`,
           tripId: id,
-          form: {
-            date: form.activityDate ?? form.startDate,
-            time,
-            location: form.location,
-            activities,
-          },
+          form: plan,
         });
       });
       return next;

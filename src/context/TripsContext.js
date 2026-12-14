@@ -78,10 +78,6 @@ export function TripsProvider({ children }) {
     },
     [ready, persist]
   );
-  useEffect(() => {
-    if (ready) commit({ type: 'initializeActivities' });
-  }, [ready, commit]);
-
   const actions = useMemo(
     () => ({
       selectTrip: (id) => commit({ type: 'select', id }),
@@ -92,11 +88,7 @@ export function TripsProvider({ children }) {
       },
       updateTrip: (id, form) => commit({ type: 'updateTrip', id, form }),
       deleteTrip: (id) => commit({ type: 'deleteTrip', id }),
-      addEntry: (tripId, form) => {
-        const id = uniqueId();
-        commit({ type: 'addEntry', id, tripId, form });
-        return stateRef.current.itinerary.find((entry) => entry.id === id);
-      },
+      addEntry: (tripId, form) => commit({ type: 'addEntry', id: uniqueId(), tripId, form }),
       updateEntry: (id, form) =>
         commit({ type: 'updateEntry', id, form, activitySeed: uniqueId() }),
       deleteEntry: (id) => commit({ type: 'deleteEntry', id }),

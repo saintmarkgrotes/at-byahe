@@ -2,10 +2,23 @@ import { fonts, rem } from '../../constants/typography';
 import { Pressable, TextInput, View, StyleSheet } from 'react-native';
 import { Plus, X } from 'lucide-react-native';
 import colors from '../../constants/colors';
-import { withPendingActivity } from '../../utils/activities';
+import { formatTimeLabel } from '../../utils/date';
 import { AppText } from '../common';
 import { inputStyle } from './FormField';
 import PickerField from './PickerField';
+
+export const NEEDS_TIME_MESSAGE = 'Pick a start time for this activity.';
+const sameActivity = (a, b) =>
+  a.title.toLowerCase() === b.title.toLowerCase() && a.time === b.time;
+
+// Adds the activity still sitting in the box (not yet "Added") when saving.
+// It is only included once it has a start time; the caller reports the missing time.
+export const withPendingActivity = (items, text, time) => {
+  const title = text.trim();
+  if (!title || !time) return items;
+  const next = { title, time: formatTimeLabel(time) };
+  return items.some((item) => sameActivity(item, next)) ? items : [...items, next];
+};
 
 // Type an activity, choose its own start time, press Add. Each activity is a removable row.
 // The parent owns the list (`items`, as { title, time }) plus the box text and chosen time.
@@ -16,10 +29,16 @@ export default function ActivityInput({
   onChangeText,
   time,
   onChangeTime,
+  onMissingTime,
+  hasTimeError,
   accessibilityLabel,
 }) {
   const addItem = () => {
-    if (!text.trim() && !time) return;
+    if (!text.trim()) return;
+    if (!time) {
+      onMissingTime();
+      return;
+    }
     onChange(withPendingActivity(items, text, time));
     onChangeText('');
     onChangeTime(null);
@@ -54,6 +73,7 @@ export default function ActivityInput({
         value={time}
         onChange={onChangeTime}
         accessibilityLabel="Activity start time"
+        hasError={hasTimeError}
       />
 
       {items.length > 0 && (

@@ -62,7 +62,7 @@ export default function TripSelector() {
     <View style={styles.section}>
       <View style={styles.header}>
         <View style={styles.heading}>
-          <AppText style={styles.headingLabel}>Your trips</AppText>
+          <AppText style={styles.headingLabel}>Upcoming trips</AppText>
           <View style={styles.count}>
             <AppText style={styles.countLabel}>{trips.length}</AppText>
           </View>

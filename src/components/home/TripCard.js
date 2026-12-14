@@ -12,7 +12,14 @@ const STATUS_LABELS = {
   ongoing: 'Ongoing',
   completed: 'Completed',
 };
-export default function TripCard({ trip, width, onPress, compact = false, inColumn = false }) {
+export default function TripCard({
+  trip,
+  width,
+  onPress,
+  compact = false,
+  inColumn = false,
+  actionLabel = 'View trip plans',
+}) {
   const days = getTripLength(trip.startDate, trip.endDate);
   const range = formatRange(trip.startDate, trip.endDate);
   const status = STATUS_LABELS[trip.status];
@@ -20,7 +27,7 @@ export default function TripCard({ trip, width, onPress, compact = false, inColu
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${trip.destination}, ${range}. View trip plans`}
+      accessibilityLabel={`${trip.destination}, ${range}. ${actionLabel}`}
       style={({ pressed, hovered, focused }) => [
         styles.card,
         { width },

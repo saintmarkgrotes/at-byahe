@@ -12,6 +12,7 @@ import {
   TripCarousel,
   WeatherCard,
 } from '../components/home';
+import TripColumn from '../components/home/TripColumn';
 import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
 import { useTrips } from '../context/TripsContext';
 import useGreeting from '../hooks/useGreeting';
@@ -68,39 +69,32 @@ export default function HomeScreen() {
             </View>
           </View>
 
-        {[
-          {
-            title: 'Current Trips',
-            data: currentTrips,
-          },
-          {
-            title: 'Upcoming Trips',
-            data: upcomingTrips,
-            previewAdjacent: true,
-          },
-          {
-            title: 'Past Trips',
-            data: [...pastTrips].reverse(),
-          },
-        ].map(({ title, data, previewAdjacent }) =>
-          data.length > 0 ? (
-            <View key={title} style={styles.tripSection}>
-              <SectionHeader
-                title={title}
-                subtitle={
-                  previewAdjacent && data.length > 1
-                    ? 'Swipe through your trips.'
-                    : 'Tap a trip to view its plans.'
-                }
-                style={styles.sectionHeader}
-              />
-              <TripCarousel
-                trips={data}
-                previewAdjacent={previewAdjacent}
-                onTripPress={handleTripPress}
-              />
-            </View>
-          ) : null
+        {upcomingTrips.length > 0 ? (
+          <View style={styles.tripSection}>
+            <SectionHeader
+              title="Upcoming Trips"
+              subtitle={upcomingTrips.length > 1 ? 'Swipe through your trips.' : undefined}
+              style={styles.sectionHeader}
+            />
+            <TripCarousel trips={upcomingTrips} previewAdjacent onTripPress={handleTripPress} />
+          </View>
+        ) : null}
+
+        {(currentTrips.length > 0 || pastTrips.length > 0) && (
+          <View style={styles.tripColumns}>
+            <TripColumn
+              title="Current Trips"
+              trips={currentTrips}
+              emptyMessage="No trips in progress."
+              onTripPress={handleTripPress}
+            />
+            <TripColumn
+              title="Past Trips"
+              trips={[...pastTrips].reverse()}
+              emptyMessage="No completed trips."
+              onTripPress={handleTripPress}
+            />
+          </View>
         )}
         {trips.length === 0 ? (
           <View style={styles.emptySection}>
@@ -163,7 +157,14 @@ const styles = StyleSheet.create({
     marginTop: rem(2),
   },
   sectionHeader: {
-    paddingHorizontal: rem(1.5),
+    paddingHorizontal: SCREEN_PADDING,
+  },
+  tripColumns: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rem(0.75),
+    marginTop: rem(2),
+    paddingHorizontal: SCREEN_PADDING,
   },
   emptySection: {
     marginTop: rem(2),

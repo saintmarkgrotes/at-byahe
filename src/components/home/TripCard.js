@@ -12,17 +12,22 @@ const STATUS_LABELS = {
   ongoing: 'Ongoing',
   completed: 'Completed',
 };
-export default function TripCard({ trip, width, onPress, compact = false }) {
+export default function TripCard({ trip, width, onPress, compact = false, inColumn = false }) {
   const days = getTripLength(trip.startDate, trip.endDate);
+  const range = formatRange(trip.startDate, trip.endDate);
+  const status = STATUS_LABELS[trip.status];
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${trip.destination}, ${formatRange(trip.startDate, trip.endDate)}. View trip plans`}
-      style={({ pressed }) => [
+      accessibilityLabel={`${trip.destination}, ${range}. View trip plans`}
+      style={({ pressed, hovered, focused }) => [
         styles.card,
         { width },
-        pressed && styles.cardPressed,
+        inColumn && styles.columnCard,
+        inColumn && trip.status === 'completed' && styles.pastCard,
+        (pressed || (inColumn && hovered)) && styles.cardPressed,
+        inColumn && focused && styles.columnFocus,
       ]}
     >
       {trip.image ? (
@@ -30,31 +35,42 @@ export default function TripCard({ trip, width, onPress, compact = false }) {
       ) : null}
 
       {/* Fades the photo into brand green so the text stays readable */}
-      <LinearGradient
-        colors={['rgba(15,165,108,0)', 'rgba(15,165,108,0.95)']}
-        locations={[0.2, 1]}
-        style={StyleSheet.absoluteFill}
-      />
+      {(!inColumn || trip.image) && (
+        <LinearGradient
+          colors={inColumn ? ['#143D2FEB', '#143D2F'] : ['rgba(15,165,108,0)', 'rgba(15,165,108,0.95)']}
+          locations={[0.2, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
 
-      <View style={styles.status}>
-        <Pill label={STATUS_LABELS[trip.status]} />
-      </View>
+      {!inColumn && (
+        <View style={styles.status}>
+          <Pill label={status} />
+        </View>
+      )}
 
-      <View style={styles.content}>
+      <View style={[styles.content, inColumn && styles.columnContent]}>
         <AppText
           variant="display"
           numberOfLines={2}
-          style={compact ? styles.compactTitle : styles.title}
+          style={[compact ? styles.compactTitle : styles.title, inColumn && styles.columnTitle]}
         >
           {trip.destination}
         </AppText>
-        <AppText style={styles.date}>{formatRange(trip.startDate, trip.endDate)}</AppText>
+        <AppText style={[styles.date, inColumn && styles.columnDetail]}>{range}</AppText>
 
-        <View style={styles.details}>
-          <Pill icon={Plane} label={`${days} days`} />
-          <Pill icon={List} label={`${trip.activitiesCount} activities`} />
-          <SquareChevronRight size={22} color="#FFFFFF" strokeWidth={1.75} />
-        </View>
+        {inColumn ? (
+          <AppText style={styles.columnDetail}>
+            {days} {days === 1 ? 'day' : 'days'} · {trip.activitiesCount}{' '}
+            {trip.activitiesCount === 1 ? 'activity' : 'activities'}
+          </AppText>
+        ) : (
+          <View style={styles.details}>
+            <Pill icon={Plane} label={`${days} days`} />
+            <Pill icon={List} label={`${trip.activitiesCount} activities`} />
+            <SquareChevronRight size={22} color="#FFFFFF" strokeWidth={1.75} />
+          </View>
+        )}
       </View>
     </Pressable>
   );
@@ -103,4 +119,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rem(0.5),
   },
+  columnCard: { height: 'auto', minHeight: 104, backgroundColor: colors.brand[700] },
+  pastCard: { backgroundColor: '#315349' },
+  columnContent: { flexBasis: 'auto', flexShrink: 0, justifyContent: 'center', padding: rem(0.875) },
+  columnTitle: {
+    color: '#FFFFFF',
+    fontSize: rem(1.125),
+    lineHeight: rem(1.375),
+  },
+  columnDetail: { color: '#E8F5EE', fontSize: rem(0.875), lineHeight: rem(1.25) },
+  columnFocus: { outlineColor: colors.brand[700], outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 },
 });

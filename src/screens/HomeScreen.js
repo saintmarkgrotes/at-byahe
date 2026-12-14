@@ -26,6 +26,12 @@ export default function HomeScreen() {
   const currentTrips = trips.filter((trip) => trip.status === 'ongoing');
   const upcomingTrips = trips.filter((trip) => trip.status === 'planned');
   const pastTrips = trips.filter((trip) => trip.status === 'completed');
+  const packingByTrip = new Map(packingLists.map((list) => [list.tripId, list]));
+  // Upcoming trips are already ordered by start date. Skip trips without a packing list.
+  const upcomingPackingLists = upcomingTrips
+    .map((trip) => packingByTrip.get(trip.id))
+    .filter(Boolean)
+    .slice(0, 4);
   const nextTrip = currentTrips[0] ?? upcomingTrips[0];
   const tripRange = nextTrip
     ? {
@@ -104,23 +110,30 @@ export default function HomeScreen() {
 
         {/* Packing lists */}
         <View style={styles.packingSection}>
-          <SectionHeader title="Packing List" />
-          {packingLists.length === 0 ? (
+          <SectionHeader
+            title="Packing List"
+            actionLabel="Open Packing"
+            onActionPress={() => navigation.navigate('Packing')}
+          />
+          {upcomingPackingLists.length === 0 ? (
             <EmptyState
-              title="No packing lists yet"
-              message="Add things to bring when you create a trip, or list them on the Packing tab."
+              title="No upcoming packing lists"
+              message="Add things to bring when you create an upcoming trip, or use the Packing tab."
             />
           ) : (
-            packingLists.map((list) => (
-              <PackingListCard
-                key={list.id}
-                list={list}
-                onPress={() => {
-                  selectTrip(list.tripId);
-                  navigation.navigate('Packing');
-                }}
-              />
-            ))
+            <View style={styles.packingGrid}>
+              {upcomingPackingLists.map((list) => (
+                <View key={list.id} style={styles.packingCell}>
+                  <PackingListCard
+                    list={list}
+                    onPress={() => {
+                      selectTrip(list.tripId);
+                      navigation.navigate('Packing');
+                    }}
+                  />
+                </View>
+              ))}
+            </View>
           )}
         </View>
       </ScrollView>
@@ -174,4 +187,7 @@ const styles = StyleSheet.create({
     marginTop: rem(2),
     paddingHorizontal: SCREEN_PADDING,
   },
+  // Split the gutter between the cells so an odd card keeps its column width.
+  packingGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, marginHorizontal: -6 },
+  packingCell: { width: '50%', minWidth: 0, paddingHorizontal: 6 },
 });

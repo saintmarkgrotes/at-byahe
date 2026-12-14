@@ -1,10 +1,10 @@
 import { fonts, rem } from '../constants/typography';
 import colors from '../constants/colors';
 import { useState } from 'react';
-import { Pressable, ScrollView, TextInput, View, StyleSheet } from 'react-native';
+import { ScrollView, TextInput, View, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton, AppText, EmptyState, Pill, ProgressBar } from '../components/common';
+import { ActionButton, AppText, EmptyState } from '../components/common';
 import TripSelector from '../components/common/TripSelector';
 import {
   DayTabs,
@@ -18,14 +18,9 @@ import {
 import NewTripModal from '../components/home/NewTripModal';
 import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
 import { useTrips } from '../context/TripsContext';
-import { formatFullDate, formatLongRange, getDayLabel, getTripLength, getTripDayDate, toIsoDate } from '../utils/date';
+import { formatFullDate, getDayLabel, getTripLength, getTripDayDate, toIsoDate } from '../utils/date';
 import { confirmDelete } from '../utils/confirm';
 const TABS = ['Itinerary', 'Notes'];
-const STATUS_LABELS = {
-  planned: 'Planned',
-  ongoing: 'Ongoing',
-  completed: 'Completed',
-};
 export default function ItineraryScreen() {
   const { selectedTrip } = useTrips();
   return <TripItinerary key={selectedTrip?.id ?? 'empty'} />;
@@ -65,10 +60,9 @@ function TripItinerary() {
         />
       </View>
     );
+
   const entries = itinerary.filter((e) => e.tripId === trip.id);
-  const dates = [...new Set(entries.map((e) => e.date))];
   const doneDates = doneDatesByTrip[trip.id] ?? [];
-  const doneDays = dates.filter((date) => doneDates.includes(date)).length;
   const tripDays = Array.from({ length: getTripLength(trip.startDate, trip.endDate) }, (_, i) =>
     getTripDayDate(trip.startDate, i + 1)
   );
@@ -91,6 +85,7 @@ function TripItinerary() {
   removedIds.forEach((id) => deleteEntry(id));
   setEditingDay(null);
   };
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -101,7 +96,6 @@ function TripItinerary() {
       >
         <ItineraryHeader
           title="Itinerary"
-          dateLabel={trip.destination}
           onBackPress={() => navigation.navigate('Home')}
         />
         <View
@@ -110,12 +104,7 @@ function TripItinerary() {
           }}
         >
           <TripSelector />
-          <AppText variant="heading">{trip.destination}</AppText>
-          <AppText variant="muted" style={styles.dateLabel}>
-            {formatLongRange(trip.startDate, trip.endDate)}
-          </AppText>
           <View style={styles.tripActions}>
-            <Pill label={STATUS_LABELS[trip.status]} tone="brand" style={styles.statusBadge} />
             <ActionButton
               action="edit"
               size="sm"
@@ -138,9 +127,9 @@ function TripItinerary() {
           <SegmentTabs tabs={TABS} active={activeTab} onChange={setActiveTab} />
           {activeTab === 'Notes' ? (
             <View style={styles.notesSection}>
-              <AppText variant="subheading">Trip notes</AppText>
+              <AppText variant="heading">Trip notes</AppText>
               <TextInput
-                accessibilityLabel="Trip notes"
+                accessibilityLabel="Notes"
                 multiline
                 textAlignVertical="top"
                 value={trip.notes}
@@ -157,30 +146,10 @@ function TripItinerary() {
             </View>
           ) : (
             <>
-              <View style={styles.reviewSummary}>
-                <AppText>
-                  Planned days reviewed: {doneDays}/{dates.length}
-                </AppText>
+              <View style={styles.itinerarySection}>
+                <AppText variant="heading">Itinerary</AppText>
               </View>
-              <ProgressBar
-                value={dates.length ? doneDays / dates.length : 0}
-                style={styles.progress}
-              />
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  setEditingEntry({
-                    tripId: trip.id,
-                    date: activeDate,
-                    time: '',
-                    location: '',
-                    activities: [],
-                  })
-                }
-                style={styles.addButton}
-              >
-                <AppText style={styles.addLabel}>+ Add Plan</AppText>
-              </Pressable>
+
               <DayTabs
                 days={tripDays}
                 startDate={trip.startDate}
@@ -272,6 +241,9 @@ const styles = StyleSheet.create({
   notesSection: {
     marginTop: rem(1.25),
   },
+  itinerarySection: {
+    marginTop: rem(1.25),
+  },
   notesInput: {
     marginTop: rem(0.75),
     minHeight: 220,
@@ -287,12 +259,7 @@ const styles = StyleSheet.create({
   saveStatus: {
     marginTop: rem(0.5),
   },
-  reviewSummary: {
-    marginTop: rem(1.25),
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+
   progress: {
     marginTop: rem(0.5),
     backgroundColor: '#E5E7EB',

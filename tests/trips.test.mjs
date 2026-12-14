@@ -11,6 +11,7 @@ import {
 } from '../src/state/trips.js';
 import { parseTimeLabel, isValidIsoDate, getTripLength, getTripDayDate } from '../src/utils/date.js';
 import { createTripStorage, STORAGE_KEY } from '../src/state/storage.js';
+import { withPendingActivity } from '../src/utils/activities.js';
 const form = {
   destination: 'Baguio',
   startDate: '2026-10-01',
@@ -21,6 +22,18 @@ const form = {
 const plan = { date: '2026-10-02', time: '9:00 AM', location: 'Park', activities: ['Walk'] };
 const addTrip = (state = emptyState(), id = 'trip1') =>
   changeState(state, { type: 'addTrip', id, form });
+
+test('saving pending activity input defaults only missing fields and avoids duplicate rows', () => {
+  assert.deepEqual(withPendingActivity([], 'Breakfast', null), [
+    { title: 'Breakfast', time: '6:00 AM' },
+  ]);
+  assert.deepEqual(withPendingActivity([], '   ', parseTimeLabel('8:00 AM')), [
+    { title: 'Untitled activity', time: '8:00 AM' },
+  ]);
+  const items = [{ title: 'Breakfast', time: '6:00 AM' }];
+  assert.equal(withPendingActivity(items, '', null), items);
+  assert.equal(withPendingActivity(items, ' breakfast ', null), items);
+});
 
 test('new trip activities use the selected day and keep it after reloading', () => {
   for (const activityDate of [form.startDate, '2026-10-02', form.endDate]) {

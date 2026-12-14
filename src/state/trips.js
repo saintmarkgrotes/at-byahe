@@ -101,17 +101,23 @@ export function changeState(state, action) {
             })),
           },
         ];
-      if (titles(form.activities).length)
-        next = changeState(next, {
-          type: 'addEntry',
-          id: `${id}-first`,
-          tripId: id,
-          form: {
-            date: form.activityDate ?? form.startDate,
-            time: form.activityTime,
-            location: form.location,
-            activities: form.activities,
-          },
+        // Each new-trip activity is { title, time }. Activities sharing a start time share one plan.
+        const byTime = new Map();
+        for (const activity of form.activities ?? [])
+          if (text(activity?.title))
+            byTime.set(activity.time, [...(byTime.get(activity.time) ?? []), activity.title]);
+        [...byTime].forEach(([time, activities], i) => {
+          next = changeState(next, {
+            type: 'addEntry',
+            id: i === 0 ? `${id}-first` : `${id}-plan${i}`,
+            tripId: id,
+            form: {
+              date: form.activityDate ?? form.startDate,
+              time,
+              location: form.location,
+              activities,
+            },
+          });
         });
       return next;
     }

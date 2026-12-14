@@ -225,7 +225,7 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
 
                 <FormField
                   label="Activities"
-                  hint="Each activity has its own start time. Added to the selected day."
+                  hint="Leave blank for an Untitled activity at 6:00 AM on the selected day. Missing start times default to 6:00 AM."
                 >
                   <ActivityInput
                     items={activities}

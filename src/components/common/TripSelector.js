@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Check, Luggage } from "lucide-react-native";
 import { fonts, rem } from "../../constants/typography";
@@ -20,6 +21,37 @@ function tripDates(trip) {
 
 export default function TripSelector() {
   const { trips, selectedTrip, selectTrip } = useTrips();
+  const scrollRef = useRef(null);
+  const viewport = useRef({
+    width: 0,
+    contentWidth: 0,
+    x: 0,
+    initialized: false,
+  });
+  const selectedIndex = trips.findIndex((trip) => trip.id === selectedTrip?.id);
+  const revealSelected = useCallback(() => {
+    const view = viewport.current;
+    if (!view.width || !view.contentWidth || selectedIndex < 0) return;
+
+    const left = SCREEN_PADDING + selectedIndex * (CARD_WIDTH + CARD_GAP);
+    const right = left + CARD_WIDTH;
+    let target = view.x;
+    if (left < view.x + SCREEN_PADDING) {
+      target = left - SCREEN_PADDING;
+    } else if (right > view.x + view.width - SCREEN_PADDING) {
+      target = right - view.width + SCREEN_PADDING;
+    }
+    target = Math.max(0, Math.min(target, view.contentWidth - view.width));
+    if (Math.abs(target - view.x) > 1) {
+      scrollRef.current?.scrollTo({ x: target, animated: view.initialized });
+    }
+    view.initialized = true;
+  }, [selectedIndex]);
+
+  useEffect(() => {
+    revealSelected();
+  }, [revealSelected]);
+
   if (!trips.length) return null;
 
   return (
@@ -36,11 +68,24 @@ export default function TripSelector() {
         ) : null}
       </View>
       <ScrollView
+        ref={scrollRef}
         horizontal
         style={styles.scroll}
         directionalLockEnabled
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={16}
+        onScroll={(event) => {
+          viewport.current.x = event.nativeEvent.contentOffset.x;
+        }}
+        onLayout={(event) => {
+          viewport.current.width = event.nativeEvent.layout.width;
+          revealSelected();
+        }}
+        onContentSizeChange={(width) => {
+          viewport.current.contentWidth = width;
+          if (!viewport.current.initialized) revealSelected();
+        }}
         contentContainerStyle={styles.content}
       >
         {trips.map((trip) => {

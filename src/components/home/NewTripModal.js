@@ -14,18 +14,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import colors from '../../constants/colors';
 import { SCREEN_PADDING } from '../../constants/layout';
-import { toIsoDate, parseDate, getTripDayDate, getTripLength } from '../../utils/date';
+import { toIsoDate, parseDate } from '../../utils/date';
 import { AppText } from '../common';
-import TripDaySelector from '../common/TripDaySelector';
-import ActivityInput, { NEEDS_TIME_MESSAGE, withPendingActivity } from './ActivityInput';
 import ChipInput from './ChipInput';
 import FormField, { inputStyle } from './FormField';
 import PickerField from './PickerField';
+import TripActivityFields, { useTripActivities } from './TripActivityFields';
 import { withPending } from '../../utils/list';
 
 // Bottom-sheet form for planning a new trip. Where each field ends up:
 //   trips        -> destination, startDate, endDate
-//   itinerary    -> location, time, activities
+//   itinerary    -> day, location, time, activities
 //   packingLists -> things to bring
 export default function NewTripModal(props) {
   if (!props.visible) return null;
@@ -39,14 +38,10 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
   const [endDate, setEndDate] = useState(() => (trip ? parseDate(trip.endDate) : null)); // Date | null
   const [packingItems, setPackingItems] = useState([]);
   const [packingText, setPackingText] = useState('');
-  const [activities, setActivities] = useState([]);
-  const [activityText, setActivityText] = useState('');
-  const [activityTime, setActivityTime] = useState(null); // Date | null
-  const [activityDay, setActivityDay] = useState(1);
   const [errors, setErrors] = useState({});
   const startIso = startDate ? toIsoDate(startDate) : '';
   const endIso = endDate ? toIsoDate(endDate) : '';
-  const activityDate = getTripDayDate(startIso, activityDay);
+  const activities = useTripActivities(startIso, endIso);
   const resetForm = () => {
     setDestination('');
     setLocation('');
@@ -54,10 +49,7 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
     setEndDate(null);
     setPackingItems([]);
     setPackingText('');
-    setActivities([]);
-    setActivityText('');
-    setActivityTime(null);
-    setActivityDay(1);
+    activities.reset();
     setErrors({});
   };
   const handleClose = () => {
@@ -66,30 +58,25 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
   };
   const handleSave = () => {
     const finalPacking = withPending(packingItems, packingText);
-    const finalActivities = withPendingActivity(activities, activityText, activityTime);
     const nextErrors = {};
     if (!destination.trim()) nextErrors.destination = 'Enter where you are going.';
     if (!startDate) nextErrors.startDate = 'Pick a start date.';
     if (!endDate) nextErrors.endDate = 'Pick an end date.';
-    if (startDate && endDate && toIsoDate(endDate) < toIsoDate(startDate)) {
+    if (startDate && endDate && endIso < startIso) {
       nextErrors.endDate = 'End date must be on or after the start date.';
-    }
-// Text typed but not added yet still needs its own start time
-    if (activityText.trim() && !activityTime) nextErrors.activityTime = NEEDS_TIME_MESSAGE;
-    if (finalActivities.length > 0 && (!activityDate || activityDate > endIso)) {
-      nextErrors.activityDay = 'Choose an activity day within your trip dates.';
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
+    const finalActivities = trip ? [] : activities.prepareActivities();
+    if (!finalActivities) return;
     try {
       onSubmit({
         destination: destination.trim(),
         location: location.trim(),
-        startDate: toIsoDate(startDate),
-        endDate: toIsoDate(endDate),
+        startDate: startIso,
+        endDate: endIso,
         packingItems: finalPacking,
         activities: finalActivities,
-        activityDate,
       });
       resetForm();
     } catch (error) {
@@ -209,43 +196,7 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
                   />
                 </FormField>
 
-                <FormField label="Activity day" error={errors.activityDay}>
-                  <TripDaySelector
-                    startDate={startIso}
-                    endDate={endIso}
-                    value={activityDate}
-                    onChange={(date) => {
-                      setActivityDay(getTripLength(startIso, date));
-                      setErrors((current) => ({
-                        ...current,
-                        activityDay: undefined,
-                      }));
-                    }}
-                  />
-                </FormField>
-
-                <FormField
-                  label="Activities"
-                  error={errors.activityTime}
-                  hint="Each activity has its own start time. Added to the selected day."
-                >
-                  <ActivityInput
-                    items={activities}
-                    onChange={setActivities}
-                    text={activityText}
-                    onChangeText={setActivityText}
-                    time={activityTime}
-                    onChangeTime={(time) => {
-                      setActivityTime(time);
-                      setErrors((current) => ({ ...current, activityTime: undefined }));
-                    }}
-                    onMissingTime={() =>
-                      setErrors((current) => ({ ...current, activityTime: NEEDS_TIME_MESSAGE }))
-                    }
-                    hasTimeError={!!errors.activityTime}
-                    accessibilityLabel="Activities"
-                  />
-                </FormField>
+                <TripActivityFields startDate={startIso} endDate={endIso} activities={activities} />
               </>
             )}
             {errors.submit ? (

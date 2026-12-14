@@ -4,3 +4,4 @@ export { default as ItineraryCard } from './ItineraryCard';
 export { default as ItineraryHeader } from './ItineraryHeader';
 export { default as ItineraryMap } from './ItineraryMap';
 export { default as SegmentTabs } from './SegmentTabs';
+export { default as EditDayModal } from './EditDayModal';

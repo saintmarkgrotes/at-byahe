@@ -78,6 +78,10 @@ export function TripsProvider({ children }) {
     },
     [ready, persist]
   );
+  useEffect(() => {
+    if (ready) commit({ type: 'initializeActivities' });
+  }, [ready, commit]);
+
   const actions = useMemo(
     () => ({
       selectTrip: (id) => commit({ type: 'select', id }),

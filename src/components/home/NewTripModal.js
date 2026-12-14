@@ -14,15 +14,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import colors from '../../constants/colors';
 import { SCREEN_PADDING } from '../../constants/layout';
-import {
-  toIsoDate,
-  formatTimeLabel,
-  parseDate,
-  getTripDayDate,
-  getTripLength,
-} from '../../utils/date';
+import { toIsoDate, parseDate, getTripDayDate, getTripLength } from '../../utils/date';
 import { AppText } from '../common';
 import TripDaySelector from '../common/TripDaySelector';
+import ActivityInput, { NEEDS_TIME_MESSAGE, withPendingActivity } from './ActivityInput';
 import ChipInput from './ChipInput';
 import FormField, { inputStyle } from './FormField';
 import PickerField from './PickerField';
@@ -71,7 +66,7 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
   };
   const handleSave = () => {
     const finalPacking = withPending(packingItems, packingText);
-    const finalActivities = withPending(activities, activityText);
+    const finalActivities = withPendingActivity(activities, activityText, activityTime);
     const nextErrors = {};
     if (!destination.trim()) nextErrors.destination = 'Enter where you are going.';
     if (!startDate) nextErrors.startDate = 'Pick a start date.';
@@ -79,9 +74,8 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
     if (startDate && endDate && toIsoDate(endDate) < toIsoDate(startDate)) {
       nextErrors.endDate = 'End date must be on or after the start date.';
     }
-    if (finalActivities.length > 0 && !activityTime) {
-      nextErrors.activityTime = 'Pick a start time for your activities.';
-    }
+// Text typed but not added yet still needs its own start time
+    if (activityText.trim() && !activityTime) nextErrors.activityTime = NEEDS_TIME_MESSAGE;
     if (finalActivities.length > 0 && (!activityDate || activityDate > endIso)) {
       nextErrors.activityDay = 'Choose an activity day within your trip dates.';
     }
@@ -96,7 +90,6 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
         packingItems: finalPacking,
         activities: finalActivities,
         activityDate,
-        activityTime: activityTime ? formatTimeLabel(activityTime) : '',
       });
       resetForm();
     } catch (error) {
@@ -231,27 +224,26 @@ function TripForm({ visible, onClose, onSubmit, trip = null }) {
                   />
                 </FormField>
 
-                <FormField label="Activities" hint="Added to the selected day of your itinerary.">
-                  <ChipInput
+                <FormField
+                  label="Activities"
+                  error={errors.activityTime}
+                  hint="Each activity has its own start time. Added to the selected day."
+                >
+                  <ActivityInput
                     items={activities}
                     onChange={setActivities}
                     text={activityText}
                     onChangeText={setActivityText}
+                    time={activityTime}
+                    onChangeTime={(time) => {
+                      setActivityTime(time);
+                      setErrors((current) => ({ ...current, activityTime: undefined }));
+                    }}
+                    onMissingTime={() =>
+                      setErrors((current) => ({ ...current, activityTime: NEEDS_TIME_MESSAGE }))
+                    }
+                    hasTimeError={!!errors.activityTime}
                     accessibilityLabel="Activities"
-                  />
-                </FormField>
-
-                <FormField
-                  label="Start time"
-                  error={errors.activityTime}
-                  hint="Needed if you add activities."
-                >
-                  <PickerField
-                    mode="time"
-                    value={activityTime}
-                    onChange={setActivityTime}
-                    accessibilityLabel="Start time"
-                    hasError={!!errors.activityTime}
                   />
                 </FormField>
               </>

@@ -1,61 +1,69 @@
 import { fonts, rem } from '../../constants/typography';
 import { Pressable, View, StyleSheet } from 'react-native';
-import { MapPin } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
 import colors from '../../constants/colors';
 import { ActionButton, AppText, Card } from '../common';
 
-// One time block: time + location on top, the activity timeline, then Edit / Delete
-export default function ItineraryCard({ entry, onToggleActivity, onDelete, onEdit }) {
+const CIRCLE = 24;
+
+// "4:00 AM" -> ["4:00", "AM"] so the clock and the AM/PM can be stacked
+const splitTime = (label = '') => {
+  const [clock, meridiem] = label.trim().split(/\s+/);
+  return [clock, meridiem];
+};
+
+// One card per day. Every activity is a row: time on the left, a circle, then the title.
+// Circles are joined by short connector lines. A single Edit / Delete pair applies to the whole day.
+export default function ItineraryCard({ entries, onToggleActivity, onDelete, onEdit }) {
+  // The time is shown on the first activity of each plan only
+  const rows = entries.flatMap((entry) =>
+    entry.activities.map((activity, index) => ({ entry, activity, showTime: index === 0 }))
+  );
   return (
-    <View>
-      <Card style={styles.card}>
-        <View style={styles.header}>
-          <AppText style={styles.time}>{entry.time}</AppText>
+    <Card style={styles.card}>
+      {rows.map(({ entry, activity, showTime }, index) => {
+        const [clock, meridiem] = splitTime(entry.time);
+        const isLast = index === rows.length - 1;
+        return (
+          <View key={activity.id} style={styles.row}>
+            <View style={styles.timeColumn}>
+              {showTime ? (
+                <>
+                  <AppText style={styles.clock}>{clock}</AppText>
+                  {meridiem ? <AppText style={styles.meridiem}>{meridiem}</AppText> : null}
+                </>
+              ) : null}
+            </View>
 
-          <View style={styles.locationBadge}>
-            <MapPin size={14} color={colors.brand[600]} strokeWidth={1.75} />
-            <AppText style={styles.locationLabel} numberOfLines={1}>
-              {entry.location}
-            </AppText>
-          </View>
-        </View>
-
-        {/* Timeline: a soft strip and a thin line sit behind the dots */}
-        <View style={styles.timeline}>
-          <View style={styles.timelineTrack} />
-          <View style={styles.timelineLine} />
-
-          {entry.activities.map((activity) => (
             <Pressable
-              key={activity.id}
               onPress={() => onToggleActivity(entry.id, activity.id)}
               accessibilityRole="checkbox"
               accessibilityState={{
                 checked: activity.done,
               }}
+              accessibilityLabel={`${entry.time} ${activity.title}`}
               style={styles.activity}
             >
-              <View style={styles.dotColumn}>
-                {activity.done ? (
-                  <View style={styles.completedDot} />
-                ) : (
-                  <View style={styles.pendingDot} />
-                )}
+              <View style={styles.circleColumn}>
+                <View style={[styles.circle, activity.done && styles.circleDone]}>
+                  {activity.done ? <Check size={14} color="#FFFFFF" strokeWidth={3} /> : null}
+                </View>
+                {!isLast ? <View style={styles.connector} /> : null}
               </View>
 
               <AppText style={[styles.activityLabel, activity.done && styles.completedLabel]}>
                 {activity.title}
               </AppText>
             </Pressable>
-          ))}
-        </View>
-      </Card>
+          </View>
+        );
+      })}
 
       <View style={styles.actions}>
-        <ActionButton action="edit" onPress={onEdit} accessibilityLabel="Edit plan" />
-        <ActionButton action="delete" onPress={onDelete} accessibilityLabel="Delete plan" />
+        <ActionButton action="edit" size="sm" onPress={onEdit} accessibilityLabel="Edit day" />
+        <ActionButton action="delete" size="sm" onPress={onDelete} accessibilityLabel="Delete day" />
       </View>
-    </View>
+    </Card>
   );
 }
 const styles = StyleSheet.create({
@@ -63,92 +71,70 @@ const styles = StyleSheet.create({
     marginTop: rem(0.75),
     padding: rem(1.25),
   },
-  header: {
+  row: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: rem(0.75),
+    minHeight: rem(3.5),
   },
-  time: {
+  timeColumn: {
+    width: rem(4.25),
+    alignItems: 'flex-end',
+    paddingRight: rem(0.75),
+  },
+  clock: {
     fontFamily: fonts.semibold,
-    fontSize: rem(1.125),
-    lineHeight: rem(1.75),
-    color: colors.brand[600],
+    fontSize: 16,
+    lineHeight: CIRCLE,
+    color: colors.ink,
   },
-  locationBadge: {
-    flexShrink: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rem(0.375),
-    borderRadius: rem(0.5),
-    backgroundColor: colors.brand[100],
-    paddingHorizontal: rem(0.625),
-    paddingVertical: rem(0.375),
-  },
-  locationLabel: {
-    flexShrink: 1,
-    fontSize: rem(0.75),
-    lineHeight: rem(1),
-    color: colors.brand[700],
-  },
-  timeline: {
-    position: 'relative',
-    marginLeft: rem(2),
-    marginTop: rem(1),
-  },
-  timelineTrack: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    top: 0,
-    width: rem(1.25),
-    borderRadius: 9999,
-    backgroundColor: 'rgba(221, 247, 234, 0.5)',
-  },
-  timelineLine: {
-    position: 'absolute',
-    bottom: rem(1.25),
-    left: 9.5,
-    top: rem(1.25),
-    width: 1,
-    backgroundColor: colors.brand[200],
+  meridiem: {
+    marginTop: -2,
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    lineHeight: 16,
+    color: colors.muted,
   },
   activity: {
+    flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
-    height: rem(2.5),
   },
-  dotColumn: {
-    width: rem(1.25),
+  circleColumn: {
+    width: CIRCLE,
     alignItems: 'center',
   },
-  completedDot: {
-    height: rem(1),
-    width: rem(1),
+  circle: {
+    height: CIRCLE,
+    width: CIRCLE,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: 9999,
-    backgroundColor: colors.brand[500],
-  },
-  pendingDot: {
-    height: rem(1),
-    width: rem(1),
-    borderRadius: 9999,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.brand[500],
     backgroundColor: '#FFFFFF',
   },
+  circleDone: {
+    backgroundColor: colors.brand[500],
+  },
+  connector: {
+    flex: 1,
+    width: 2,
+    marginVertical: 4,
+    borderRadius: 1,
+    backgroundColor: '#D1D5DB',
+  },
   activityLabel: {
-    marginLeft: rem(1),
-    flexShrink: 1,
+    flex: 1,
+    marginLeft: rem(0.75),
     fontFamily: fonts.medium,
     fontSize: 17,
-    lineHeight: undefined,
+    lineHeight: CIRCLE,
+    color: colors.ink,
   },
   completedLabel: {
-    color: colors.brand[600],
+    color: colors.muted,
     textDecorationLine: 'line-through',
   },
   actions: {
-    marginTop: rem(0.75),
+    marginTop: rem(1),
     flexDirection: 'row',
     justifyContent: 'flex-end',
     gap: rem(0.75),

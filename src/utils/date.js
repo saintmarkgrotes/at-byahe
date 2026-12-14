@@ -42,19 +42,6 @@ export const getWeekDays = (date) => {
   });
 };
 
-const NUMBER_WORDS = [
-  'One',
-  'Two',
-  'Three',
-  'Four',
-  'Five',
-  'Six',
-  'Seven',
-  'Eight',
-  'Nine',
-  'Ten',
-];
-
 /** ('2026-09-19', '2026-09-23') -> 'Sep 19 – Sep 23, 2026' */
 export const formatLongRange = (startIso, endIso) => {
   const end = parseDate(endIso);
@@ -67,10 +54,10 @@ export const formatFullDate = (iso) => {
   return `${formatShortDate(date)}, ${date.getFullYear()} (${WEEKDAYS[date.getDay()]})`;
 };
 
-/** ('2026-09-19', '2026-09-19') -> 'Day One' */
+/** ('2026-09-19', '2026-09-19') -> 'Day 1' */
 export const getDayLabel = (tripStartIso, dateIso) => {
   const number = Math.round((parseDate(dateIso) - parseDate(tripStartIso)) / DAY_MS) + 1;
-  return `Day ${NUMBER_WORDS[number - 1] ?? number}`;
+  return `Day ${number}`;
 };
 
 /** True only for a real calendar date written as YYYY-MM-DD ('2026-02-31' is false) */

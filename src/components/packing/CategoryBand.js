@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import colors from '../../constants/colors';
 import { AppText, Pill } from '../common';
 
-// Mint title band ("Essentials") with an Add pill on the right
+// Mint title band with an Add pill when the category supports adding items.
 export default function CategoryBand({ title, adding, onAddPress }) {
   return (
     <LinearGradient
@@ -28,7 +28,9 @@ export default function CategoryBand({ title, adding, onAddPress }) {
       <AppText variant="display" style={styles.title}>
         {title}
       </AppText>
-      <Pill label={adding ? 'Close' : 'Add'} tone="brand" size="sm" onPress={onAddPress} />
+      {onAddPress ? (
+        <Pill label={adding ? 'Close' : 'Add'} tone="brand" size="sm" onPress={onAddPress} />
+      ) : null}
     </LinearGradient>
   );
 }

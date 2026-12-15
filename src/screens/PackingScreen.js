@@ -41,7 +41,7 @@ export default function PackingScreen() {
       <View style={styles.emptyScreen}>
         <EmptyState
           title="No trips yet"
-          message="Create a trip from Home with + New Trip, then list what you need to pack here."
+          message="Use + New Trip on Home to create a trip and add things to bring."
           actionLabel="Go to Home"
           onActionPress={() => navigation.navigate('Home')}
         />
@@ -83,7 +83,7 @@ export default function PackingScreen() {
           {[selectedTrip].filter(Boolean).map((trip, tripIndex) => {
             const list = packingLists.find((entry) => entry.tripId === trip.id);
             const items = list?.items ?? [];
-            // One band per category. With no items yet we still show the default band so "Add" is reachable.
+            // Keep the Essentials heading visible even when there are no items.
             const categories =
               items.length > 0 ? [...new Set(items.map(categoryOf))] : [DEFAULT_CATEGORY];
             return (
@@ -94,8 +94,9 @@ export default function PackingScreen() {
                   const inCategory = items.filter((item) => categoryOf(item) === category);
                   const packed = inCategory.filter((item) => item.packed);
                   const notPacked = inCategory.filter((item) => !item.packed);
+                  const canAdd = category !== DEFAULT_CATEGORY;
                   const addingKey = `${trip.id}:${category}`;
-                  const adding = addingCategory === addingKey;
+                  const adding = canAdd && addingCategory === addingKey;
                   return (
                     <View
                       key={category}
@@ -104,7 +105,7 @@ export default function PackingScreen() {
                       <CategoryBand
                         title={category}
                         adding={adding}
-                        onAddPress={() => setAddingCategory(adding ? null : addingKey)}
+                        onAddPress={canAdd ? () => setAddingCategory(adding ? null : addingKey) : undefined}
                       />
                       <View style={styles.divider} />
 
@@ -114,7 +115,7 @@ export default function PackingScreen() {
 
                       {inCategory.length === 0 ? (
                         <AppText variant="muted" style={styles.emptyMessage}>
-                          Nothing to pack yet. Tap Add and list everything you need to bring.
+                          This trip has no packing items.
                         </AppText>
                       ) : null}
 

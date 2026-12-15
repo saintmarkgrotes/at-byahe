@@ -1,31 +1,30 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Check, Luggage } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import { fonts, rem } from "../../constants/typography";
 import colors from "../../constants/colors";
 import { SCREEN_PADDING } from "../../constants/layout";
 import { useTrips } from "../../context/TripsContext";
 import AppText from "./AppText";
-import { formatDateLabel, formatRange, parseDate } from "../../utils/date";
+import CarouselArrow from "./CarouselArrow";
+import TripSelectorCard from "./TripSelectorCard";
 
 const CARD_WIDTH = rem(13);
 const CARD_GAP = rem(0.625);
+const ARROW_INSET = 44;
 
-function tripDates(trip) {
-  const start = parseDate(trip.startDate);
-  const end = parseDate(trip.endDate);
-  return start.getFullYear() === end.getFullYear()
-    ? `${formatRange(trip.startDate, trip.endDate)}, ${end.getFullYear()}`
-    : `${formatDateLabel(start)} – ${formatDateLabel(end)}`;
-}
-
-export default function TripSelector() {
+export default function TripSelector({ showArrows = false }) {
   const { trips: allTrips, selectedTrip, selectTrip } = useTrips();
   const trips = useMemo(
     () => allTrips.filter((trip) => trip.status !== "completed"),
     [allTrips],
   );
   const scrollRef = useRef(null);
+  const reduceMotion = useReducedMotion();
+  const [canGoPrevious, setCanGoPrevious] = useState(false);
+  const [canGoNext, setCanGoNext] = useState(false);
+  const showControls = showArrows && trips.length > 1;
+  const inset = showControls ? ARROW_INSET : SCREEN_PADDING;
   const viewport = useRef({
     width: 0,
     contentWidth: 0,
@@ -37,20 +36,33 @@ export default function TripSelector() {
     const view = viewport.current;
     if (!view.width || !view.contentWidth || selectedIndex < 0) return;
 
-    const left = SCREEN_PADDING + selectedIndex * (CARD_WIDTH + CARD_GAP);
+    const left = inset + selectedIndex * (CARD_WIDTH + CARD_GAP);
     const right = left + CARD_WIDTH;
     let target = view.x;
-    if (left < view.x + SCREEN_PADDING) {
-      target = left - SCREEN_PADDING;
-    } else if (right > view.x + view.width - SCREEN_PADDING) {
-      target = right - view.width + SCREEN_PADDING;
+    if (left < view.x + inset) {
+      target = left - inset;
+    } else if (right > view.x + view.width - inset) {
+      target = right - view.width + inset;
     }
     target = Math.max(0, Math.min(target, view.contentWidth - view.width));
     if (Math.abs(target - view.x) > 1) {
       scrollRef.current?.scrollTo({ x: target, animated: view.initialized });
     }
     view.initialized = true;
-  }, [selectedIndex]);
+  }, [inset, selectedIndex]);
+
+  const updateArrows = () => {
+    if (!showControls) return;
+    const { x, width, contentWidth } = viewport.current;
+    setCanGoPrevious(x > 1);
+    setCanGoNext(width > 0 && x < contentWidth - width - 1);
+  };
+  // Move the visible row one card without changing the selected packing list.
+  const scrollByCard = (direction) => {
+    const { x, width, contentWidth } = viewport.current;
+    const target = Math.max(0, Math.min(x + direction * (CARD_WIDTH + CARD_GAP), contentWidth - width));
+    scrollRef.current?.scrollTo({ x: target, animated: !reduceMotion });
+  };
 
   useEffect(() => {
     revealSelected();
@@ -71,78 +83,57 @@ export default function TripSelector() {
           <AppText style={styles.hint}>Tap to switch</AppText>
         ) : null}
       </View>
-      <ScrollView
-        ref={scrollRef}
-        horizontal
-        style={styles.scroll}
-        directionalLockEnabled
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        scrollEventThrottle={16}
-        onScroll={(event) => {
-          viewport.current.x = event.nativeEvent.contentOffset.x;
-        }}
-        onLayout={(event) => {
-          viewport.current.width = event.nativeEvent.layout.width;
-          revealSelected();
-        }}
-        onContentSizeChange={(width) => {
-          viewport.current.contentWidth = width;
-          if (!viewport.current.initialized) revealSelected();
-        }}
-        contentContainerStyle={styles.content}
-      >
-        {trips.map((trip) => {
-          const selected = trip.id === selectedTrip?.id;
-          const dates = tripDates(trip);
-          return (
-            <Pressable
+      <View style={styles.scroll}>
+        <ScrollView
+          ref={scrollRef}
+          horizontal
+          directionalLockEnabled
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          scrollEventThrottle={16}
+          onScroll={(event) => {
+            viewport.current.x = event.nativeEvent.contentOffset.x;
+            updateArrows();
+          }}
+          onLayout={(event) => {
+            viewport.current.width = event.nativeEvent.layout.width;
+            revealSelected();
+            updateArrows();
+          }}
+          onContentSizeChange={(width) => {
+            viewport.current.contentWidth = width;
+            if (!viewport.current.initialized) revealSelected();
+            updateArrows();
+          }}
+          contentContainerStyle={[styles.content, showControls && styles.contentWithArrows]}
+        >
+          {trips.map((trip) => (
+            <TripSelectorCard
               key={trip.id}
-              accessibilityRole="button"
-              accessibilityLabel={`${trip.destination}, ${dates}`}
-              accessibilityHint={
-                selected ? "Current trip" : "Switch to this trip"
-              }
-              accessibilityState={{ selected }}
-              onPress={() => {
-                if (!selected) selectTrip(trip.id);
-              }}
-              style={({ pressed }) => [
-                styles.trip,
-                trips.length === 1 && styles.singleTrip,
-                selected ? styles.tripSelected : styles.tripDefault,
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.cardHeader}>
-                <View style={[styles.icon, selected && styles.selectedIcon]}>
-                  <Luggage
-                    size={18}
-                    color={selected ? "#FFFFFF" : colors.brand[700]}
-                  />
-                </View>
-                {selected ? (
-                  <View style={styles.selection}>
-                    <Check size={13} color="#FFFFFF" strokeWidth={2.5} />
-                    <AppText style={styles.selectionLabel}>Selected</AppText>
-                  </View>
-                ) : null}
-              </View>
-              <AppText
-                numberOfLines={2}
-                style={[styles.label, selected && styles.selectedLabel]}
-              >
-                {trip.destination}
-              </AppText>
-              <View style={styles.dateRow}>
-                <AppText style={[styles.date, selected && styles.selectedDate]}>
-                  {dates}
-                </AppText>
-              </View>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+              trip={trip}
+              selected={trip.id === selectedTrip?.id}
+              single={trips.length === 1}
+              width={CARD_WIDTH}
+              onPress={() => selectTrip(trip.id)}
+            />
+          ))}
+        </ScrollView>
+        {showControls && (
+          <>
+            <CarouselArrow
+              previous
+              fadeWidth={ARROW_INSET + 16}
+              disabled={!canGoPrevious}
+              onPress={() => scrollByCard(-1)}
+            />
+            <CarouselArrow
+              fadeWidth={ARROW_INSET + 16}
+              disabled={!canGoNext}
+              onPress={() => scrollByCard(1)}
+            />
+          </>
+        )}
+      </View>
     </View>
   );
 }
@@ -200,78 +191,5 @@ const styles = StyleSheet.create({
   scroll: {
     marginHorizontal: -SCREEN_PADDING,
   },
-  trip: {
-    width: CARD_WIDTH,
-    borderRadius: rem(1.125),
-    borderWidth: 1,
-    padding: rem(0.875),
-    gap: rem(0.5),
-    minHeight: 48,
-  },
-  singleTrip: {
-    flex: 1,
-  },
-  tripSelected: {
-    borderColor: colors.brand[700],
-    backgroundColor: colors.brand[600],
-  },
-  tripDefault: {
-    borderColor: colors.brand[200],
-    backgroundColor: colors.brand[50],
-  },
-  pressed: {
-    opacity: 0.82,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: rem(0.375),
-  },
-  icon: {
-    width: 32,
-    height: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 10,
-    backgroundColor: colors.brand[100],
-  },
-  selectedIcon: {
-    backgroundColor: colors.brand[600],
-  },
-  selection: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  selectionLabel: {
-    fontFamily: fonts.semibold,
-    fontSize: rem(0.6875),
-    lineHeight: rem(1),
-    color: "#FFFFFF",
-  },
-  label: {
-    fontFamily: fonts.semibold,
-    fontSize: rem(1.125),
-    lineHeight: rem(1.5),
-    color: colors.ink,
-  },
-  selectedLabel: {
-    color: "#FFFFFF",
-  },
-  dateRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: rem(0.375),
-  },
-  date: {
-    flex: 1,
-    fontSize: rem(0.75),
-    lineHeight: rem(1.125),
-    color: colors.brand[700],
-  },
-  selectedDate: {
-    color: colors.brand[100],
-  },
+  contentWithArrows: { paddingHorizontal: ARROW_INSET },
 });

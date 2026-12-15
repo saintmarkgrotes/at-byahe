@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { ChevronDown, ChevronUp, MapPin, MapPinned, Smartphone } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, MapPin, Smartphone } from 'lucide-react-native';
 import { AppText } from '../common';
 import colors from '../../constants/colors';
 import { SCREEN_PADDING } from '../../constants/layout';
@@ -9,7 +9,6 @@ import { useTrips } from '../../context/TripsContext';
 import {
   formatDateLabel,
   formatLongRange,
-  formatShortDate,
   getDayLabel,
   parseDate,
 } from '../../utils/date';
@@ -17,104 +16,110 @@ import {
 // Tap a trip to preview its plans without switching the trip on the Itinerary tab.
 export default function ProfileTrips() {
   const { trips, itinerary } = useTrips();
-  const saved = trips.filter((trip) => trip.status !== 'completed');
-  const completed = trips.filter((trip) => trip.status === 'completed').reverse();
-  // Start on Completed if all the trips are in the past.
-  const [active, setActive] = useState(
-    saved.length ? 'Saved' : completed.length ? 'Completed' : 'Saved'
-  );
+  const [showAll, setShowAll] = useState(false);
   const [expanded, setExpanded] = useState(null);
-  const groups = { Saved: saved, Completed: completed };
+  const ongoing = trips.filter((trip) => trip.status === 'ongoing').reverse();
+  const upcoming = trips.filter((trip) => trip.status === 'planned');
+  const completed = trips
+    .filter((trip) => trip.status === 'completed')
+    .sort((a, b) => b.endDate.localeCompare(a.endDate) || b.startDate.localeCompare(a.startDate));
+  const groups = [
+    { title: 'Saved', trips: [...ongoing, ...upcoming], empty: 'No saved trips yet.' },
+    { title: 'Completed', trips: completed, empty: 'No completed trips yet.' },
+  ];
+  const hasMore = groups.some((group) => group.trips.length > 1);
+  const MoreChevron = showAll ? ChevronUp : ChevronDown;
+  const toggleMore = () => {
+    if (showAll) setExpanded(null);
+    setShowAll(!showAll);
+  };
 
   return (
     <View style={styles.section}>
-      <AppText variant="heading" accessibilityRole="header" style={styles.heading}>
-        My trips
-      </AppText>
-      {/* Trip filters and counts */}
-      <View style={styles.filters}>
-        {Object.keys(groups).map((label) => (
+      <View style={styles.sectionHeader}>
+        <AppText variant="heading" accessibilityRole="header" style={styles.heading}>
+          My trips
+        </AppText>
+        {hasMore && (
           <Pressable
-            key={label}
             accessibilityRole="button"
-            accessibilityState={{ selected: active === label }}
-            onPress={() => {
-              setActive(label);
-              setExpanded(null);
-            }}
-            style={({ pressed }) => [
-              styles.filter,
-              active === label && styles.active,
-              pressed && styles.pressed,
+            accessibilityState={{ expanded: showAll }}
+            onPress={toggleMore}
+            style={({ pressed, hovered, focused }) => [
+              styles.moreButton,
+              (pressed || hovered) && styles.pressed,
+              focused && styles.focused,
             ]}
           >
-            <AppText style={[styles.filterText, active === label && styles.selectedText]}>
-              {label} ({groups[label].length})
-            </AppText>
+            <AppText style={styles.highlight}>{showAll ? 'Show less' : 'Show more'}</AppText>
+            <MoreChevron color={colors.brand[700]} size={18} aria-hidden />
           </Pressable>
+        )}
+      </View>
+      <View style={styles.columns}>
+        {groups.map((group) => (
+          <View key={group.title} style={styles.column}>
+            <AppText accessibilityRole="header" style={styles.columnTitle}>
+              {group.title} ({group.trips.length})
+            </AppText>
+            {group.trips.length === 0 && <AppText style={styles.secondary}>{group.empty}</AppText>}
+            {(showAll ? group.trips : group.trips.slice(0, 1)).map((trip) => (
+              <ProfileTripCard
+                key={trip.id}
+                trip={trip}
+                open={expanded === trip.id}
+                onPress={() => setExpanded(expanded === trip.id ? null : trip.id)}
+                itinerary={itinerary}
+              />
+            ))}
+          </View>
         ))}
       </View>
 
-      {groups[active].length === 0 ? (
-        <View style={styles.empty}>
-          <MapPinned size={38} color={colors.brand[700]} strokeWidth={1.75} aria-hidden />
-          <AppText style={styles.title}>
-            {active === 'Saved' ? 'No saved trips yet' : 'No completed trips yet'}
-          </AppText>
-          <AppText style={styles.secondary}>
-            {active === 'Saved'
-              ? 'Create a trip on Home to see it here.'
-              : 'Trips appear here after their end date.'}
-          </AppText>
-        </View>
-      ) : (
-        groups[active].map((trip) => {
-          const open = expanded === trip.id;
-          const Chevron = open ? ChevronUp : ChevronDown;
-          const start = parseDate(trip.startDate);
-          const end = parseDate(trip.endDate);
-          const dates =
-            trip.startDate === trip.endDate
-              ? formatDateLabel(start)
-              : start.getFullYear() === end.getFullYear()
-                ? formatLongRange(trip.startDate, trip.endDate)
-                : `${formatDateLabel(start)} – ${formatDateLabel(end)}`;
-          return (
-            <View key={trip.id} style={styles.trip}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${trip.destination}, ${dates}. Preview trip`}
-                accessibilityState={{ expanded: open }}
-                onPress={() => setExpanded(open ? null : trip.id)}
-                style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-              >
-                <View style={styles.calendar} aria-hidden>
-                  <AppText style={styles.month}>{formatShortDate(start).split(' ')[0]}</AppText>
-                  <AppText style={styles.day}>{start.getDate()}</AppText>
-                </View>
-                <View style={styles.details}>
-                  <AppText style={styles.title}>{trip.destination}</AppText>
-                  <AppText style={styles.secondary}>{dates}</AppText>
-                  {trip.status === 'ongoing' && <AppText style={styles.highlight}>Ongoing</AppText>}
-                </View>
-                <Chevron color={colors.brand[700]} size={22} aria-hidden />
-              </Pressable>
-              {open && (
-                <TripPreview
-                  trip={trip}
-                  entries={itinerary.filter((entry) => entry.tripId === trip.id)}
-                />
-              )}
-            </View>
-          );
-        })
-      )}
       <View style={styles.footer}>
         <Smartphone size={17} color="#52645B" aria-hidden />
         <AppText variant="muted" style={[styles.secondary, styles.details]}>
           Trips are stored only on this device.
         </AppText>
       </View>
+    </View>
+  );
+}
+
+function ProfileTripCard({ trip, open, onPress, itinerary }) {
+  const Chevron = open ? ChevronUp : ChevronDown;
+  const start = parseDate(trip.startDate);
+  const end = parseDate(trip.endDate);
+  const dates =
+    trip.startDate === trip.endDate
+      ? formatDateLabel(start)
+      : start.getFullYear() === end.getFullYear()
+        ? formatLongRange(trip.startDate, trip.endDate)
+        : `${formatDateLabel(start)} ? ${formatDateLabel(end)}`;
+  const status = trip.status === 'ongoing' ? 'Ongoing' : trip.status === 'completed' ? 'Completed' : '';
+  return (
+    <View style={[styles.trip, status && styles.highlightedTrip]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[trip.destination, dates, status, 'Preview trip'].filter(Boolean).join(', ')}
+        accessibilityState={{ expanded: open }}
+        onPress={onPress}
+        style={({ pressed, hovered, focused }) => [
+          styles.card,
+          (pressed || hovered) && styles.pressed,
+          focused && styles.focused,
+        ]}
+      >
+        <View style={styles.cardHeading}>
+          <AppText style={styles.title}>{trip.destination}</AppText>
+          <Chevron color={colors.brand[700]} size={18} aria-hidden />
+        </View>
+        <AppText style={styles.secondary}>{dates}</AppText>
+        {status ? <AppText style={styles.highlight}>{status}</AppText> : null}
+      </Pressable>
+      {open && (
+        <TripPreview trip={trip} entries={itinerary.filter((entry) => entry.tripId === trip.id)} />
+      )}
     </View>
   );
 }
@@ -158,58 +163,38 @@ const styles = StyleSheet.create({
     paddingHorizontal: SCREEN_PADDING,
     paddingTop: 28,
   },
-  heading: { fontFamily: fonts.bold, color: colors.ink },
-  filters: { flexDirection: 'row', gap: 8, marginTop: 16, marginBottom: 8 },
-  filter: {
-    flex: 1,
-    borderRadius: 9999,
-    backgroundColor: colors.brand[50],
-    minHeight: 48,
-    paddingHorizontal: 6,
-    paddingVertical: 10,
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  heading: { flexShrink: 1, fontFamily: fonts.bold, color: colors.ink },
+  columns: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16 },
+  column: { flexBasis: 128, flexGrow: 1, minWidth: 0, gap: 8 },
+  columnTitle: { fontFamily: fonts.bold, color: colors.ink },
+  trip: { borderWidth: 1, borderColor: colors.brand[100], borderRadius: 14 },
+  highlightedTrip: { backgroundColor: colors.brand[50], borderColor: colors.brand[200] },
+  card: { minHeight: 48, borderRadius: 14, padding: 10, gap: 4 },
+  cardHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  pressed: { backgroundColor: colors.brand[100] },
+  focused: { outlineColor: colors.brand[700], outlineStyle: 'solid', outlineWidth: 2 },
+  moreButton: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
-  active: { backgroundColor: colors.brand[700] },
-  filterText: {
-    fontFamily: fonts.bold,
-    textAlign: 'center',
-    color: colors.brand[700],
-    fontSize: rem(0.9375),
-  },
-  selectedText: { color: '#FFFFFF' },
-  pressed: { opacity: 0.75 },
-  empty: { alignItems: 'center', paddingVertical: 40, gap: 8 },
-  trip: { borderBottomWidth: 1, borderBottomColor: '#DFEAE4' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 18 },
-  calendar: {
-    backgroundColor: colors.brand[100],
-    borderRadius: 16,
-    alignItems: 'center',
-    minWidth: 56,
-    padding: 8,
-  },
-  month: {
-    fontFamily: fonts.bold,
-    fontSize: rem(0.8125),
-    color: colors.brand[700],
-    textTransform: 'uppercase',
-  },
-  day: {
-    fontFamily: fonts.extrabold,
-    fontSize: rem(1.375),
-    lineHeight: rem(1.625),
-    color: colors.brand[700],
+    gap: 8,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: colors.brand[50],
   },
   details: { flex: 1, gap: 2 },
-  title: { fontFamily: fonts.bold, fontSize: rem(1.125), lineHeight: rem(1.5) },
+  title: { flex: 1, fontFamily: fonts.bold, fontSize: rem(1.125), lineHeight: rem(1.5) },
   secondary: { color: '#52645B', fontSize: rem(0.875), lineHeight: rem(1.25) },
   preview: {
     gap: 16,
-    padding: 16,
-    borderRadius: 16,
+    padding: 10,
+    borderRadius: 12,
     backgroundColor: colors.brand[50],
-    marginBottom: 16,
+    marginBottom: 8,
   },
   stop: { flexDirection: 'row', gap: 10 },
   highlight: { color: colors.brand[700], fontFamily: fonts.bold, fontSize: rem(0.875) },

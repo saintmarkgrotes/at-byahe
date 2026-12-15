@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, EmptyState, ProgressBar } from '../components/common';
 import { ItineraryHeader } from '../components/itinerary';
-import { AddItemRow, CategoryBand, ItemGroup } from '../components/packing';
+import { CategoryBand, ItemGroup } from '../components/packing';
 import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
 import colors from '../constants/colors';
 import TripSelector from '../components/common/TripSelector';
@@ -26,7 +26,6 @@ export default function PackingScreen() {
 
   // Keys are prefixed with the trip id so two trips with a category of the same
   // name (e.g. both have "Essentials") don't open/close or edit each other's rows.
-  const [addingCategory, setAddingCategory] = useState(null); // `${tripId}:${category}` currently open
   const [activeMode, setActiveMode] = useState(null); // { group: `${tripId}:${category}:packed`, mode }
 
   // Ask before deleting, so a stray tap can't remove an item from the list
@@ -104,35 +103,19 @@ export default function PackingScreen() {
                   const inCategory = items.filter((item) => categoryOf(item) === category);
                   const packed = inCategory.filter((item) => item.packed);
                   const notPacked = inCategory.filter((item) => !item.packed);
-                  const canAdd = category !== DEFAULT_CATEGORY;
-                  const addingKey = `${trip.id}:${category}`;
-                  const adding = canAdd && addingCategory === addingKey;
                   return (
                     <View
                       key={category}
                       style={index === 0 ? styles.firstCategory : styles.nextCategory}
                     >
-                      <CategoryBand
-                        title={category}
-                        adding={adding}
-                        onAddPress={canAdd ? () => setAddingCategory(adding ? null : addingKey) : undefined}
-                      />
+                      <CategoryBand title={category} />
                       <View style={styles.divider} />
-
-                      {adding ? (
-                        <AddItemRow onAdd={(title) => addPackingItem(trip.id, title, category)} />
-                      ) : null}
-
-                      {inCategory.length === 0 ? (
-                        <AppText variant="muted" style={styles.emptyMessage}>
-                          This trip has no packing items.
-                        </AppText>
-                      ) : null}
 
                       <ItemGroup
                         title="Items Not Yet Packed"
                         packed={false}
                         items={notPacked}
+                        onAddItem={(title) => addPackingItem(trip.id, title, category)}
                         mode={modeOf(`${trip.id}:${category}:notPacked`)}
                         onToggleMode={(mode) =>
                           toggleMode(`${trip.id}:${category}:notPacked`, mode)
@@ -146,11 +129,7 @@ export default function PackingScreen() {
                         title="Items Already Packed"
                         packed
                         items={packed}
-                        mode={modeOf(`${trip.id}:${category}:packed`)}
-                        onToggleMode={(mode) => toggleMode(`${trip.id}:${category}:packed`, mode)}
                         onToggleItem={(item) => togglePacked(list.id, item.id)}
-                        onDeleteItem={(item) => confirmDeleteItem(trip, list, item)}
-                        onRenameItem={(item, title) => renamePackingItem(list.id, item.id, title)}
                       />
                     </View>
                   );
@@ -193,9 +172,5 @@ const styles = StyleSheet.create({
     marginTop: rem(0.75),
     height: 1,
     backgroundColor: '#D1D5DB',
-  },
-  emptyMessage: {
-    marginTop: rem(2),
-    textAlign: 'center',
   },
 });

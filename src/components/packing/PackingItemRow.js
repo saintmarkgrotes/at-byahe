@@ -22,26 +22,28 @@ export default function PackingItemRow({
     <View style={styles.row}>
       <Pressable
         onPress={editMode ? undefined : onToggle}
-        accessibilityRole="checkbox"
-        accessibilityState={{
-          checked: item.packed,
-        }}
-        style={[styles.item, item.packed ? styles.packedItem : styles.unpackedItem]}
+        accessibilityRole={editMode ? undefined : 'checkbox'}
+        accessibilityState={editMode ? undefined : { checked: item.packed }}
+        accessibilityLabel={editMode ? undefined : item.title}
+        style={({ pressed, hovered, focused }) => [
+          styles.item,
+          !editMode && (pressed || hovered) && styles.active,
+          focused && styles.focused,
+        ]}
       >
         {item.packed ? (
           <View style={styles.checkedBox}>
             <Check size={16} color="#FFFFFF" strokeWidth={3} />
           </View>
         ) : (
-          <View style={styles.uncheckedBox}>
-            <Check size={14} color="#D1D5DB" strokeWidth={2.5} />
-          </View>
+          <View style={styles.uncheckedBox} />
         )}
 
         <View style={styles.icon}>
           <Icon
-            size={26}
-            color={item.packed ? colors.brand[600] : colors.inactive}
+            size={22}
+            color={item.packed ? colors.brand[700] : '#52645B'}
+            aria-hidden
             strokeWidth={1.5}
           />
         </View>
@@ -54,7 +56,7 @@ export default function PackingItemRow({
             style={[styles.nameInput, nameStyle]}
           />
         ) : (
-          <AppText numberOfLines={1} style={[styles.name, nameStyle]}>
+          <AppText style={[styles.name, nameStyle]}>
             {item.title}
           </AppText>
         )}
@@ -78,38 +80,33 @@ const styles = StyleSheet.create({
   },
   unpackedName: {
     fontFamily: fonts.medium,
-    color: colors.muted,
+    color: colors.ink,
   },
   row: {
-    marginLeft: rem(3),
-    marginTop: rem(0.75),
+    borderTopWidth: 1,
+    borderTopColor: '#DCE8E1',
     flexDirection: 'row',
     alignItems: 'center',
     gap: rem(0.5),
   },
   item: {
-    height: 52,
+    minHeight: 52,
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: rem(1),
-    borderWidth: 1,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: rem(1),
+    borderRadius: rem(0.5),
+    paddingHorizontal: rem(0.375),
+    paddingVertical: rem(0.5),
   },
-  packedItem: {
-    borderColor: colors.brand[200],
-  },
-  unpackedItem: {
-    borderColor: '#E5E7EB',
-  },
+  active: { backgroundColor: colors.brand[100] },
+  focused: { outlineColor: colors.brand[700], outlineStyle: 'solid', outlineWidth: 2 },
   checkedBox: {
     height: rem(1.5),
     width: rem(1.5),
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: rem(0.375),
-    backgroundColor: colors.brand[600],
+    backgroundColor: colors.brand[700],
   },
   uncheckedBox: {
     height: rem(1.5),
@@ -118,10 +115,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: rem(0.375),
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: '#64776C',
   },
   icon: {
-    marginHorizontal: rem(1),
+    marginHorizontal: rem(0.5),
     width: rem(2),
     alignItems: 'center',
   },

@@ -18,11 +18,14 @@ export default function ItemGroup({
 }) {
   if (items.length === 0) return null;
   return (
-    <View style={styles.group}>
+    <View style={[styles.group, packed && styles.packedGroup]}>
       <View style={styles.header}>
-        <AppText style={[styles.title, packed ? styles.packedTitle : styles.unpackedTitle]}>
-          {title}
-        </AppText>
+        <View style={styles.heading}>
+          <AppText accessibilityRole="header" style={[styles.title, packed && styles.packedTitle]}>
+            {title}
+          </AppText>
+          <AppText style={styles.count}>{items.length}</AppText>
+        </View>
 
         <View style={styles.actions}>
           <ActionButton
@@ -56,26 +59,37 @@ export default function ItemGroup({
 }
 const styles = StyleSheet.create({
   group: {
-    marginTop: rem(2),
+    marginTop: rem(1.25),
+    borderWidth: 1,
+    borderColor: '#DCE8E1',
+    borderRadius: rem(1),
+    paddingHorizontal: rem(0.875),
+    backgroundColor: '#FFFFFF',
   },
+  packedGroup: { backgroundColor: colors.brand[50], borderColor: colors.brand[100] },
   header: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: rem(0.5),
+    paddingVertical: rem(0.75),
   },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   title: {
     flexShrink: 1,
-    fontFamily: fonts.semibold,
-    fontSize: rem(1.25),
-    lineHeight: rem(1.75),
+    fontFamily: fonts.bold,
+    fontSize: rem(1.125),
+    lineHeight: rem(1.5),
+    color: colors.ink,
   },
-  packedTitle: {
-    color: colors.brand[600],
-  },
-  unpackedTitle: {
-    color: 'rgba(28, 36, 32, 0.6)',
+  packedTitle: { color: colors.brand[700] },
+  count: {
+    color: '#466358',
+    backgroundColor: colors.brand[100],
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    fontFamily: fonts.bold,
   },
   actions: {
     flexDirection: 'row',

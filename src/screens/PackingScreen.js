@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { ScrollView, View, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, EmptyState } from '../components/common';
+import { AppText, EmptyState, ProgressBar } from '../components/common';
 import { ItineraryHeader } from '../components/itinerary';
 import { AddItemRow, CategoryBand, ItemGroup } from '../components/packing';
 import { SCREEN_PADDING, TAB_BAR_HEIGHT } from '../constants/layout';
+import colors from '../constants/colors';
 import TripSelector from '../components/common/TripSelector';
 import { confirmDelete } from '../utils/confirm';
 import { DEFAULT_CATEGORY, useTrips } from '../context/TripsContext';
@@ -79,16 +80,25 @@ export default function PackingScreen() {
             paddingHorizontal: SCREEN_PADDING,
           }}
         >
-          <TripSelector />
+          <TripSelector showArrows />
           {[selectedTrip].filter(Boolean).map((trip, tripIndex) => {
             const list = packingLists.find((entry) => entry.tripId === trip.id);
             const items = list?.items ?? [];
+            const packedCount = list?.packed ?? 0;
             // Keep the Essentials heading visible even when there are no items.
             const categories =
               items.length > 0 ? [...new Set(items.map(categoryOf))] : [DEFAULT_CATEGORY];
             return (
               <View key={trip.id} style={tripIndex === 0 ? styles.firstTrip : styles.nextTrip}>
-                <AppText variant="heading">{trip.destination}</AppText>
+                <AppText variant="heading" accessibilityRole="header" style={styles.tripTitle}>
+                  {trip.destination}
+                </AppText>
+                {items.length > 0 && (
+                  <View style={styles.progress}>
+                    <AppText style={styles.progressLabel}>{packedCount} of {items.length} packed</AppText>
+                    <ProgressBar value={packedCount / items.length} />
+                  </View>
+                )}
 
                 {categories.map((category, index) => {
                   const inCategory = items.filter((item) => categoryOf(item) === category);
@@ -167,6 +177,9 @@ const styles = StyleSheet.create({
   firstTrip: {
     marginTop: rem(1.5),
   },
+  tripTitle: { color: colors.ink },
+  progress: { gap: rem(0.375), marginTop: rem(0.375), marginBottom: rem(0.5) },
+  progressLabel: { color: '#466358', fontSize: rem(0.875), lineHeight: rem(1.25) },
   nextTrip: {
     marginTop: rem(2.5),
   },

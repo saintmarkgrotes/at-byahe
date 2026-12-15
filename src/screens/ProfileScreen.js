@@ -18,8 +18,10 @@ export default function ProfileScreen() {
   // Keep edits here until Save so Cancel leaves the name on Home unchanged.
   const [draft, setDraft] = useState(null);
   const name = profile.firstName.trim();
+  // Use the first letter in the profile picture. If there is no name, show a person icon.
   const initial = Array.from(name)[0]?.toUpperCase();
 
+  // Ignore blank names and only save when the name has changed.
   const saveName = () => {
     const trimmed = draft.trim();
     if (!trimmed) return;
@@ -27,6 +29,7 @@ export default function ProfileScreen() {
     setDraft(null);
   };
 
+  // Leave room for the tabs at the bottom so they do not cover the last trip.
   return (
     <ScrollView
       style={styles.screen}
@@ -40,6 +43,7 @@ export default function ProfileScreen() {
             <AppText variant="display" accessibilityRole="header">
               Profile
             </AppText>
+            {/* The little plane is just decoration. It does not need to be read or tapped. */}
             <View style={styles.route} aria-hidden pointerEvents="none">
               <Svg width={104} height={44}>
                 <Circle cx={5} cy={30} r={4} fill={colors.brand[500]} />
@@ -56,7 +60,7 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          {/* Name and inline editor */}
+          {/* Show the saved name until the user taps Edit name. */}
           {draft === null ? (
             <View style={styles.identity}>
               <View style={styles.avatar} aria-hidden>
@@ -92,11 +96,13 @@ export default function ProfileScreen() {
                 returnKeyType="done"
                 style={styles.input}
               />
+              {/* Tell the user what to fix if the name box is empty or only has spaces. */}
               {!draft.trim() && (
                 <AppText accessibilityRole="alert" style={styles.error}>
                   Enter your first name.
                 </AppText>
               )}
+              {/* Cancel drops what was typed. Save name and the keyboard's Done key do the same job. */}
               <View style={styles.actions}>
                 <Pressable
                   accessibilityRole="button"
@@ -122,6 +128,7 @@ export default function ProfileScreen() {
               </View>
             </View>
           )}
+          {/* Let the user know while the name is saving or if they need to try again. */}
           {saveError || saving ? (
             <AppText
               accessibilityLiveRegion="polite"
@@ -132,7 +139,7 @@ export default function ProfileScreen() {
           ) : null}
         </View>
       </LinearGradient>
-      {/* Saved and completed trips */}
+      {/* Show saved and completed trips below the profile details. */}
       <ProfileTrips />
     </ScrollView>
   );

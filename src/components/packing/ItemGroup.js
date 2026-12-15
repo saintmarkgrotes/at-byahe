@@ -1,22 +1,26 @@
 import { fonts, rem } from '../../constants/typography';
 import colors from '../../constants/colors';
-import { View, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { Pressable, View, StyleSheet } from 'react-native';
 import { ActionButton, AppText } from '../common';
+import AddItemRow from './AddItemRow';
 import PackingItemRow from './PackingItemRow';
 
-// "Items Already Packed" / "Items Not Yet Packed": a heading with Edit + Delete, then the rows.
+// Manage items in the unpacked group. Packed items can still be unchecked.
 // `mode` is 'delete', 'edit' or null. Pressing the active button again ("Done") turns it off.
 export default function ItemGroup({
   title,
   packed,
   items,
+  onAddItem,
   mode,
   onToggleMode,
   onToggleItem,
   onDeleteItem,
   onRenameItem,
 }) {
-  if (items.length === 0) return null;
+  const [adding, setAdding] = useState(false);
+  if (packed && items.length === 0) return null;
   return (
     <View style={[styles.group, packed && styles.packedGroup]}>
       <View style={styles.header}>
@@ -27,21 +31,49 @@ export default function ItemGroup({
           <AppText style={styles.count}>{items.length}</AppText>
         </View>
 
-        <View style={styles.actions}>
-          <ActionButton
-            action="edit"
-            size="sm"
-            active={mode === 'edit'}
-            onPress={() => onToggleMode('edit')}
-          />
-          <ActionButton
-            action="delete"
-            size="sm"
-            active={mode === 'delete'}
-            onPress={() => onToggleMode('delete')}
-          />
-        </View>
+        {onAddItem && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: adding }}
+            onPress={() => setAdding((open) => !open)}
+            style={({ pressed, hovered, focused }) => [
+              styles.add,
+              (pressed || hovered) && styles.addActive,
+              focused && styles.focused,
+            ]}
+          >
+            <AppText style={styles.addLabel}>{adding ? 'Cancel' : 'Add'}</AppText>
+          </Pressable>
+        )}
+        {!packed && items.length > 0 && (
+          <View style={styles.actions}>
+            <ActionButton
+              action="edit"
+              size="sm"
+              active={mode === 'edit'}
+              onPress={() => onToggleMode('edit')}
+            />
+            <ActionButton
+              action="delete"
+              size="sm"
+              active={mode === 'delete'}
+              onPress={() => onToggleMode('delete')}
+            />
+          </View>
+        )}
       </View>
+
+      {adding && onAddItem && (
+        <AddItemRow
+          onAdd={(name) => {
+            onAddItem(name);
+            setAdding(false);
+          }}
+        />
+      )}
+      {items.length === 0 && !adding && (
+        <AppText style={styles.empty}>Nothing left to pack.</AppText>
+      )}
 
       {items.map((item) => (
         <PackingItemRow
@@ -95,4 +127,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: rem(0.5),
   },
+  add: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: rem(1),
+    borderRadius: rem(0.75),
+    backgroundColor: colors.brand[700],
+  },
+  addLabel: { fontFamily: fonts.bold, color: '#FFFFFF' },
+  addActive: { backgroundColor: '#075D3E' },
+  focused: { outlineColor: colors.brand[700], outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 },
+  empty: { color: '#466358', paddingBottom: rem(0.75) },
 });

@@ -1,10 +1,10 @@
 import { StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import colors from '../../constants/colors';
-import { AppText, Pill } from '../common';
+import { AppText } from '../common';
 
-// Mint title band with an Add pill when the category supports adding items.
-export default function CategoryBand({ title, adding, onAddPress }) {
+// Mint title band for a packing category.
+export default function CategoryBand({ title }) {
   return (
     <LinearGradient
       colors={[colors.mint, 'rgba(200,245,223,0)']}
@@ -28,9 +28,6 @@ export default function CategoryBand({ title, adding, onAddPress }) {
       <AppText variant="display" style={styles.title}>
         {title}
       </AppText>
-      {onAddPress ? (
-        <Pill label={adding ? 'Close' : 'Add'} tone="brand" size="sm" onPress={onAddPress} />
-      ) : null}
     </LinearGradient>
   );
 }
